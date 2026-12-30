@@ -78,13 +78,13 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
             {/* BARRA DE VISUALIZAÇÃO / FILTROS */}
             <div className={`flex flex-wrap items-center gap-3 px-6 ${showHero ? "mt-8" : "mt-2"}`}>
                 {search && (
-                    <h1 className="mr-auto font-display text-3xl font-bold text-white">
-                        Resultados para <span className="text-accent-300">"{search}"</span>
+                    <h1 className="mr-auto font-display text-3xl font-bold text-foreground">
+                        Resultados para <span className="text-accent">"{search}"</span>
                     </h1>
                 )}
                 {!search && view.platform !== "all" && (
-                    <h1 className="mr-auto flex items-center gap-3 font-display text-3xl font-bold text-white">
-                        <span className={`grid size-9 place-items-center rounded-xl ${platformInfo(view.platform).color}`}>
+                    <h1 className="mr-auto flex items-center gap-3 font-display text-3xl font-bold text-foreground">
+                        <span className={`grid size-9 place-items-center rounded-xl text-primary-foreground ${platformInfo(view.platform).color}`}>
                             <Gamepad2 className="size-5" />
                         </span>
                         {platformInfo(view.platform).label}
@@ -99,8 +99,8 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                                 onClick={() => onViewChange({ ...view, platform })}
                                 className={`h-9 rounded-full border px-4 text-xs font-medium transition
                                     ${view.platform === platform
-                                        ? "border-accent-400/60 bg-accent-500/25 text-white"
-                                        : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"}`}
+                                        ? "border-border-strong bg-accent-soft text-foreground"
+                                        : "border-border bg-hover text-foreground-soft hover:border-border-strong hover:text-foreground"}`}
                             >
                                 {platform === "all" ? "Todas" : platformInfo(platform).label}
                             </button>
@@ -108,13 +108,13 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                     </div>
                 )}
 
-                <div className="ml-auto flex rounded-xl border border-white/10 bg-base-800/50 p-1 backdrop-blur-md">
+                <div className="ml-auto flex rounded-xl border border-border bg-card p-1 backdrop-blur-md">
                     {([["rows", Rows3, "Fileiras"], ["grid", LayoutGrid, "Grade"]] as const).map(([mode, Icon, label]) => (
                         <button
                             key={mode}
                             onClick={() => onViewChange({ mode, platform: mode === "rows" ? "all" : view.platform })}
                             className={`flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium transition
-                                ${view.mode === mode ? "bg-accent-500 text-white shadow-md shadow-accent-500/30" : "text-slate-300 hover:text-white"}`}
+                                ${view.mode === mode ? "bg-primary text-primary-foreground shadow-md shadow-primary/30" : "text-foreground-soft hover:text-foreground"}`}
                         >
                             <Icon className="size-4" /> {label}
                         </button>
@@ -123,7 +123,7 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
             </div>
 
             {!loading && search && filteredGames.length === 0 && (
-                <p className="mt-16 text-center text-slate-400">Nenhum jogo encontrado para essa busca.</p>
+                <p className="mt-16 text-center text-muted">Nenhum jogo encontrado para essa busca.</p>
             )}
 
             {view.mode === "rows"

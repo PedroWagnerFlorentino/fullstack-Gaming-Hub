@@ -1,48 +1,58 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
-import type { AvatarColor, IgdbStatus, UserProfile } from "../types/Games"
+import type { IgdbStatus, UserProfile } from "../types/Games"
 import { getIgdbStatus, getUserProfile, updateUserProfile } from "../services/gameServices"
-import { applyAccent } from "../components/ui/avatarColors"
+import { applyTheme, savedTheme, type Theme } from "../theme"
 
 interface ProfileContextProps {
     user: UserProfile
     igdb: IgdbStatus | null
-    saveUser: (profile: UserProfile) => Promise<void>
-    refreshIgdb: () => Promise<void>
+    saveUser: (changes: Partial<UserProfile>) => Promise<void>
+    /** Troca cor e/ou modo na hora e salva no perfil */
+    changeTheme: (changes: Partial<Theme>) => Promise<void>
     setIgdb: (status: IgdbStatus) => void
-    /** Pré-visualiza uma cor de destaque (null = volta para a cor salva) */
-    previewAccent: (color: AvatarColor | null) => void
 }
-
-const DEFAULT_USER: UserProfile = { username: "Player", bio: "", avatar_color: "blue" }
 
 const ProfileContext = createContext<ProfileContextProps | undefined>(undefined)
 
-export function ProfileProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<UserProfile>(DEFAULT_USER)
-    const [igdb, setIgdb] = useState<IgdbStatus | null>(null)
-    const [preview, setPreview] = useState<AvatarColor | null>(null)
+function initialUser(): UserProfile {
+    const { color, mode } = savedTheme()
+    return { username: "Player", bio: "", avatar_color: color, theme_mode: mode }
+}
 
-    const refreshIgdb = useCallback(async () => {
-        setIgdb(await getIgdbStatus())
-    }, [])
+export function ProfileProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<UserProfile>(initialUser)
+    const [igdb, setIgdb] = useState<IgdbStatus | null>(null)
 
     useEffect(() => {
-        getUserProfile().then(setUser).catch(() => { /* backend offline: mantém padrão */ })
+        getUserProfile().then(setUser).catch(() => { /* backend offline: mantém o último tema */ })
         getIgdbStatus().then(setIgdb).catch(() => { })
     }, [])
 
-    // a cor do perfil é a cor de destaque do app
     useEffect(() => {
-        applyAccent(preview ?? user.avatar_color)
-    }, [preview, user.avatar_color])
+        applyTheme({ color: user.avatar_color, mode: user.theme_mode })
+    }, [user.avatar_color, user.theme_mode])
 
-    const saveUser = useCallback(async (profile: UserProfile) => {
-        setUser(await updateUserProfile(profile))
-        setPreview(null)
-    }, [])
+    const saveUser = useCallback(async (changes: Partial<UserProfile>) => {
+        setUser(await updateUserProfile({ ...user, ...changes }))
+    }, [user])
+
+    const changeTheme = useCallback(async ({ color, mode }: Partial<Theme>) => {
+        const next: UserProfile = {
+            ...user,
+            avatar_color: color ?? user.avatar_color,
+            theme_mode: mode ?? user.theme_mode,
+        }
+        setUser(next) // muda na hora, sem esperar o backend
+        try {
+            await updateUserProfile(next)
+        } catch (error) {
+            setUser(user)
+            throw error
+        }
+    }, [user])
 
     return (
-        <ProfileContext.Provider value={{ user, igdb, saveUser, refreshIgdb, setIgdb, previewAccent: setPreview }}>
+        <ProfileContext.Provider value={{ user, igdb, saveUser, changeTheme, setIgdb }}>
             {children}
         </ProfileContext.Provider>
     )

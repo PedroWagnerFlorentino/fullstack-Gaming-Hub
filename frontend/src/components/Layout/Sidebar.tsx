@@ -50,8 +50,8 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
   const itemClass = (active: boolean) =>
     `group relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition
     ${active
-      ? "bg-linear-to-r from-accent-600 to-accent-500 text-white shadow-lg shadow-accent-600/30 ring-1 ring-white/15 ring-inset"
-      : "text-slate-300 hover:bg-white/[0.06] hover:text-white"}
+      ? "bg-linear-to-r from-primary to-primary-end text-primary-foreground shadow-lg shadow-primary/30"
+      : "text-foreground-soft hover:bg-hover hover:text-foreground"}
     disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`
 
   const fade = `truncate whitespace-nowrap transition-opacity duration-200 ${collapsed ? "opacity-0" : "opacity-100"}`
@@ -71,12 +71,12 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
 
         {!collapsed && item.id === "library" && (
           <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold
-            ${active ? "bg-white/25 text-white" : "bg-accent-500/20 text-accent-200"}`}>
+            ${active ? "bg-art-chip text-primary-foreground" : "bg-accent-soft text-accent"}`}>
             {allGames.length}
           </span>
         )}
         {!collapsed && item.soon && (
-          <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-slate-400">em breve</span>
+          <span className="ml-auto rounded-full bg-hover px-2 py-0.5 text-[10px] font-medium text-muted">em breve</span>
         )}
       </button>
     )
@@ -84,15 +84,15 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
 
   return (
     <aside
-      className={`relative z-20 flex shrink-0 flex-col border-r border-white/[0.08] bg-base-900/55 px-4 pt-5 pb-4 backdrop-blur-xl
+      className={`relative z-20 flex shrink-0 flex-col border-r border-border bg-sidebar px-4 pt-5 pb-4 backdrop-blur-xl
         transition-[width] duration-300 ease-out ${collapsed ? "w-20" : "w-62"}`}
     >
       {/* LOGO */}
       <button onClick={() => onNavigate("library")} className="mb-7 flex items-center gap-3 px-1.5">
-        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent-400 to-accent-600 shadow-lg shadow-accent-500/40">
-          <Gamepad2 className="size-[22px] text-white" strokeWidth={2.2} />
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br from-primary to-primary-end shadow-lg shadow-primary/40">
+          <Gamepad2 className="size-[22px] text-primary-foreground" strokeWidth={2.2} />
         </div>
-        <span className={`font-display text-[22px] font-bold tracking-wide text-white ${fade}`}>Gaming Hub</span>
+        <span className={`font-display text-[22px] font-bold tracking-wide text-foreground ${fade}`}>Gaming Hub</span>
       </button>
 
       <span className={`label mb-2 px-3 ${fade}`}>Menu</span>
@@ -100,7 +100,7 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
 
       {platforms.length > 0 && (
         <>
-          <div className="my-5 h-px bg-white/[0.08]" />
+          <div className="my-5 h-px bg-border" />
           <span className={`label mb-2 px-3 ${fade}`}>Plataformas</span>
           <nav className="flex flex-col gap-1 overflow-y-auto">
             {platforms.map(([platform, count]) => {
@@ -113,11 +113,11 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
                   title={collapsed ? info.label : undefined}
                   className={itemClass(active)}
                 >
-                  <span className={`grid size-6 shrink-0 place-items-center rounded-md text-white shadow-sm ${info.color}`}>
+                  <span className={`grid size-6 shrink-0 place-items-center rounded-md text-primary-foreground shadow-sm ${info.color}`}>
                     <Gamepad2 className="size-3.5" />
                   </span>
                   <span className={fade}>{info.label}</span>
-                  {!collapsed && <span className={`ml-auto text-xs ${active ? "text-white/80" : "text-slate-500"}`}>{count}</span>}
+                  {!collapsed && <span className={`ml-auto text-xs ${active ? "text-primary-foreground/80" : "text-muted"}`}>{count}</span>}
                 </button>
               )
             })}
@@ -127,12 +127,12 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
 
       <div className="flex-1" />
 
-      <nav className="flex flex-col gap-1 border-t border-white/[0.08] pt-4">{NAV_BOTTOM.map(renderItem)}</nav>
+      <nav className="flex flex-col gap-1 border-t border-border pt-4">{NAV_BOTTOM.map(renderItem)}</nav>
 
       <button
         onClick={() => setCollapsed(prev => !prev)}
         title={collapsed ? "Expandir" : "Recolher"}
-        className="mt-1 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+        className="mt-1 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted transition hover:bg-hover hover:text-foreground"
       >
         <span className="grid size-6 shrink-0 place-items-center">
           {collapsed ? <ChevronsRight className="size-5" /> : <ChevronsLeft className="size-5" />}

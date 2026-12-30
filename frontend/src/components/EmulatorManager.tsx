@@ -1,6 +1,6 @@
 import type { Emulator } from "../types/Games"
 import { useState, useEffect } from "react"
-import { Cpu, Loader2, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, Cpu, Loader2, Plus, Trash2 } from "lucide-react"
 import { getEmulators, postEmulator, deleteEmulator } from "../services/gameServices"
 import PathPicker from "./ui/PathPicker"
 import { useToast } from "../context/ToastContext";
@@ -76,15 +76,18 @@ function EmulatorManager() {
             >
                 <div className="flex flex-col gap-2">
                     <label className="label" htmlFor="emulator-platform">Plataforma</label>
-                    <select
-                        id="emulator-platform"
-                        className="input appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 fill=%22none%22 stroke=%22%2394a3b8%22 stroke-width=%222%22 viewBox=%220 0 24 24%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_14px_center] bg-no-repeat pr-10"
-                        value={platform}
-                        onChange={(event) => setPlatform(event.target.value)}
-                    >
-                        <option value="" disabled>Selecione...</option>
-                        {PLATFORM_OPTIONS.map(p => <option key={p.value} value={p.value} className="bg-base-800">{p.label}</option>)}
-                    </select>
+                    <div className="relative">
+                        <select
+                            id="emulator-platform"
+                            className="input appearance-none pr-10"
+                            value={platform}
+                            onChange={(event) => setPlatform(event.target.value)}
+                        >
+                            <option value="" disabled>Selecione...</option>
+                            {PLATFORM_OPTIONS.map(p => <option key={p.value} value={p.value} className="bg-popover">{p.label}</option>)}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" />
+                    </div>
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -104,25 +107,25 @@ function EmulatorManager() {
                 </button>
             </form>
 
-            <div className="mt-5 flex flex-col gap-2 border-t border-white/10 pt-5">
+            <div className="mt-5 flex flex-col gap-2 border-t border-border pt-5">
                 {emulators.length === 0 && (
-                    <p className="py-4 text-center text-sm text-slate-400">Nenhum emulador cadastrado ainda.</p>
+                    <p className="py-4 text-center text-sm text-muted">Nenhum emulador cadastrado ainda.</p>
                 )}
                 {emulators.map(({ id, platform, emulator_path }) => (
-                    <div key={id} className="group flex items-center gap-4 rounded-xl border border-white/10 bg-base-950/35 px-4 py-3 transition hover:border-white/20">
-                        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-500/20 text-accent-300">
+                    <div key={id} className="group flex items-center gap-4 rounded-xl border border-border bg-inset px-4 py-3 transition hover:border-border-strong">
+                        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                             <Cpu className="size-4" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-sm font-semibold text-foreground">
                                 {PLATFORM_OPTIONS.find(p => p.value === platform)?.label ?? platform}
                             </p>
-                            <p className="truncate text-xs text-slate-400" title={emulator_path}>{emulator_path}</p>
+                            <p className="truncate text-xs text-muted" title={emulator_path}>{emulator_path}</p>
                         </div>
                         <button
                             onClick={() => deletarEmulador(id)}
                             aria-label={`Remover emulador de ${platform}`}
-                            className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                            className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-danger-soft hover:text-danger"
                         >
                             <Trash2 className="size-4" />
                         </button>

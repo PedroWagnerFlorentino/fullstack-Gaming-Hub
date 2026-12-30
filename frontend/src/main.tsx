@@ -4,9 +4,9 @@ import App from './App.tsx'
 import { GamesProvider } from './context/GamesContext.tsx'
 import { ToastProvider } from './context/ToastContext.tsx'
 import { ProfileProvider } from './context/ProfileContext.tsx'
-import { restoreAccent } from './components/ui/avatarColors.ts'
+import { applyTheme, savedTheme } from './theme.ts'
 
-restoreAccent()
+applyTheme(savedTheme())
 
 createRoot(document.getElementById('root')!).render(
   <ToastProvider>

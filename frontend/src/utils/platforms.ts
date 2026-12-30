@@ -6,17 +6,17 @@ interface PlatformInfo {
 }
 
 const PLATFORMS: Record<string, PlatformInfo> = {
-    "Nintendo Switch": { label: "Nintendo Switch", color: "bg-red-500" },
-    "PlayStation2": { label: "PlayStation 2", color: "bg-blue-600" },
-    "Nintendo 3DS": { label: "Nintendo 3DS", color: "bg-rose-500" },
-    "Nintendo DS": { label: "Nintendo DS", color: "bg-slate-500" },
-    "N64": { label: "Nintendo 64", color: "bg-emerald-500" },
-    "SNES": { label: "Super Nintendo", color: "bg-violet-500" },
-    "GBA": { label: "Game Boy Advance", color: "bg-indigo-500" },
+    "Nintendo Switch": { label: "Nintendo Switch", color: "bg-platform-switch" },
+    "PlayStation2": { label: "PlayStation 2", color: "bg-platform-ps2" },
+    "Nintendo 3DS": { label: "Nintendo 3DS", color: "bg-platform-3ds" },
+    "Nintendo DS": { label: "Nintendo DS", color: "bg-platform-ds" },
+    "N64": { label: "Nintendo 64", color: "bg-platform-n64" },
+    "SNES": { label: "Super Nintendo", color: "bg-platform-snes" },
+    "GBA": { label: "Game Boy Advance", color: "bg-platform-gba" },
 }
 
 export function platformInfo(platform: string): PlatformInfo {
-    return PLATFORMS[platform] ?? { label: platform, color: "bg-slate-500" }
+    return PLATFORMS[platform] ?? { label: platform, color: "bg-platform-other" }
 }
 
 /** Ordem das fileiras da biblioteca */

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronDown, Settings, User, Wifi, WifiOff } from "lucide-react"
+import { ChevronDown, Moon, Settings, Sun, User, Wifi, WifiOff } from "lucide-react"
 import Avatar from "../ui/Avatar"
 import { useProfile } from "../../context/ProfileContext"
+import { useToast } from "../../context/ToastContext"
 import type { PageId } from "../../App"
 
 interface UserMenuProps {
@@ -9,7 +10,9 @@ interface UserMenuProps {
 }
 
 function UserMenu({ onNavigate }: UserMenuProps) {
-    const { user, igdb } = useProfile()
+    const { user, igdb, changeTheme } = useProfile()
+    const { showError } = useToast()
+    const isDark = user.theme_mode === "dark"
     const [open, setOpen] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
 
@@ -40,35 +43,43 @@ function UserMenu({ onNavigate }: UserMenuProps) {
                 aria-expanded={open}
                 aria-haspopup="menu"
                 className={`flex items-center gap-3 rounded-full border py-1 pr-3 pl-1 transition
-                    ${open ? "border-accent-500/40 bg-white/[0.07]" : "border-transparent hover:bg-white/[0.05]"}`}
+                    ${open ? "border-border-strong bg-hover" : "border-transparent hover:bg-hover"}`}
             >
-                <Avatar name={user.username} color={user.avatar_color} size="sm" />
-                <span className="hidden max-w-32 truncate text-sm font-medium text-slate-200 sm:block">{user.username}</span>
-                <ChevronDown className={`size-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+                <Avatar name={user.username} size="sm" />
+                <span className="hidden max-w-32 truncate text-sm font-medium text-foreground-soft sm:block">{user.username}</span>
+                <ChevronDown className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
             </button>
 
             {open && (
                 <div
                     role="menu"
-                    className="animate-scale-in absolute top-full right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-white/[0.08]
-                        bg-base-800/95 p-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl"
+                    className="animate-scale-in absolute top-full right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-border
+                        bg-popover p-1.5 shadow-2xl shadow-shade/50 backdrop-blur-xl"
                 >
                     <div className="flex items-center gap-3 px-3 py-3">
-                        <Avatar name={user.username} color={user.avatar_color} />
+                        <Avatar name={user.username} />
                         <div className="min-w-0">
-                            <p className="truncate font-semibold text-white">{user.username}</p>
-                            <p className="flex items-center gap-1.5 text-xs text-slate-400">
+                            <p className="truncate font-semibold text-foreground">{user.username}</p>
+                            <p className="flex items-center gap-1.5 text-xs text-muted">
                                 {igdb?.configured
-                                    ? <><Wifi className="size-3 text-emerald-400" /> IGDB conectado</>
-                                    : <><WifiOff className="size-3 text-slate-500" /> IGDB desconectado</>}
+                                    ? <><Wifi className="size-3 text-success" /> IGDB conectado</>
+                                    : <><WifiOff className="size-3 text-muted" /> IGDB desconectado</>}
                             </p>
                         </div>
                     </div>
 
-                    <div className="my-1 h-px bg-white/[0.06]" />
+                    <div className="my-1 h-px bg-border" />
 
                     <MenuItem icon={<User className="size-4" />} label="Meu perfil" onClick={() => go("profile")} />
                     <MenuItem icon={<Settings className="size-4" />} label="Configurações" onClick={() => go("settings")} />
+                    <MenuItem
+                        icon={isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                        label={isDark ? "Usar modo claro" : "Usar modo escuro"}
+                        onClick={() => {
+                            changeTheme({ mode: isDark ? "light" : "dark" })
+                                .catch(() => showError("Não foi possível salvar o tema. O backend está rodando?"))
+                        }}
+                    />
                 </div>
             )}
         </div>
@@ -80,9 +91,9 @@ function MenuItem({ icon, label, onClick }: { icon: ReactNode, label: string, on
         <button
             role="menuitem"
             onClick={onClick}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground-soft transition hover:bg-hover hover:text-foreground"
         >
-            <span className="text-slate-400">{icon}</span>
+            <span className="text-muted">{icon}</span>
             {label}
         </button>
     )

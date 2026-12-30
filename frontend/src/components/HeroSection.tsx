@@ -19,18 +19,18 @@ interface HeroSectionProps {
 function HeroSection({ game, loading, stats, onPlay, onDetails }: HeroSectionProps) {
 
   if (loading) {
-    return <div className="mx-6 h-[380px] shrink-0 animate-pulse rounded-3xl bg-base-800/50" />
+    return <div className="mx-6 h-[380px] shrink-0 animate-pulse rounded-3xl bg-card" />
   }
 
   if (!game) {
     return (
       <div className="surface mx-6 grid h-72 place-items-center rounded-3xl border-dashed">
         <div className="text-center">
-          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-accent-500/20 text-accent-300">
+          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent">
             <Gamepad2 className="size-7" />
           </div>
-          <p className="font-display text-2xl font-bold text-white">Sua biblioteca está vazia</p>
-          <p className="mt-1 text-sm text-slate-300">Adicione uma pasta de jogos em Configurações para começar.</p>
+          <p className="font-display text-2xl font-bold text-foreground">Sua biblioteca está vazia</p>
+          <p className="mt-1 text-sm text-foreground-soft">Adicione uma pasta de jogos em Configurações para começar.</p>
         </div>
       </div>
     )
@@ -39,7 +39,7 @@ function HeroSection({ game, loading, stats, onPlay, onDetails }: HeroSectionPro
   const platform = platformInfo(game.platform)
 
   return (
-    <div className="relative mx-6 min-h-[380px] shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-base-800 shadow-2xl shadow-black/30">
+    <div className="relative mx-6 min-h-[380px] shrink-0 overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-shade/30">
 
       {/* FUNDO */}
       {game.banner ? (
@@ -48,32 +48,32 @@ function HeroSection({ game, loading, stats, onPlay, onDetails }: HeroSectionPro
         <>
           <img src={game.cover} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-2xl saturate-150" />
           <img src={game.cover} alt="" aria-hidden
-            className="absolute top-1/2 right-12 hidden h-[78%] -translate-y-1/2 rotate-2 rounded-2xl shadow-2xl shadow-black/50 ring-1 ring-white/15 lg:block" />
+            className="absolute top-1/2 right-12 hidden h-[78%] -translate-y-1/2 rotate-2 rounded-2xl shadow-2xl shadow-shade/50 ring-1 ring-art-chip lg:block" />
         </>
       )}
-      <div aria-hidden className="absolute inset-0 bg-linear-to-r from-base-950/95 via-base-950/60 to-transparent" />
-      <div aria-hidden className="absolute inset-0 bg-linear-to-t from-base-950/80 via-transparent to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-linear-to-r from-art-veil/95 via-art-veil/60 to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-linear-to-t from-art-veil/80 via-transparent to-transparent" />
 
       {/* CONTEÚDO */}
       <div className="relative z-10 flex min-h-[380px] max-w-3xl flex-col justify-center gap-4 p-10">
-        <span className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/15 bg-white/10 py-1 pr-3 pl-1 text-sm font-semibold text-white backdrop-blur-md">
-          <span className={`grid size-6 place-items-center rounded-md ${platform.color}`}><Gamepad2 className="size-3.5" /></span>
+        <span className="inline-flex w-fit items-center gap-2 rounded-lg bg-art-chip py-1 pr-3 pl-1 text-sm font-semibold text-art-foreground backdrop-blur-md">
+          <span className={`grid size-6 place-items-center rounded-md text-primary-foreground ${platform.color}`}><Gamepad2 className="size-3.5" /></span>
           {platform.label}
         </span>
 
-        <h1 className="line-clamp-2 font-display text-4xl leading-[1.05] font-bold text-white drop-shadow-lg xl:text-[52px]">
+        <h1 className="line-clamp-2 font-display text-4xl leading-[1.05] font-bold text-art-foreground drop-shadow-lg xl:text-[52px]">
           {game.title}
         </h1>
 
         {game.summary && (
-          <p className="line-clamp-2 max-w-xl text-[15px] leading-relaxed text-slate-200/90">{game.summary}</p>
+          <p className="line-clamp-2 max-w-xl text-[15px] leading-relaxed text-art-soft">{game.summary}</p>
         )}
 
         <div className="mt-1 flex flex-wrap gap-3">
           <button className="btn-primary h-12 rounded-2xl px-7 text-base" onClick={() => onPlay(game)}>
             <Play className="size-4 fill-current" /> Jogar agora
           </button>
-          <button className="btn-ghost h-12 rounded-2xl px-6 text-base" onClick={() => onDetails(game)}>
+          <button className="btn-art h-12 rounded-2xl px-6 text-base" onClick={() => onDetails(game)}>
             <Info className="size-[18px]" /> Detalhes
           </button>
         </div>
@@ -91,11 +91,11 @@ function HeroSection({ game, loading, stats, onPlay, onDetails }: HeroSectionPro
 
 function HeroStat({ icon, value, label }: { icon: ReactNode, value: number, label: string }) {
   return (
-    <div className="flex min-w-36 items-center gap-3 rounded-2xl border border-white/10 bg-base-950/40 px-4 py-2.5 backdrop-blur-md">
-      <span className="text-accent-300">{icon}</span>
+    <div className="flex min-w-36 items-center gap-3 rounded-2xl bg-art-veil/55 px-4 py-2.5 backdrop-blur-md">
+      <span className="text-art-accent">{icon}</span>
       <div>
-        <p className="font-display text-xl leading-none font-bold text-white">{value}</p>
-        <p className="mt-0.5 text-xs text-slate-300">{label}</p>
+        <p className="font-display text-xl leading-none font-bold text-art-foreground">{value}</p>
+        <p className="mt-0.5 text-xs text-art-soft">{label}</p>
       </div>
     </div>
   )

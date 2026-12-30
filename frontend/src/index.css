@@ -1,8 +1,14 @@
-/* ─────────────────────────────────────────────
-   Gaming Hub — Tailwind CSS (v4)
-   Os tokens de cor/fonte ficam no @theme e viram classes
-   (ex: bg-base-900, text-accent-400, font-display)
-   ───────────────────────────────────────────── */
+/* ═════════════════════════════════════════════════════════════
+   Gaming Hub: cores e estilos globais
+
+   COMO MEXER NAS CORES (só neste arquivo)
+   1. TEMAS ....... a paleta de cada cor, do tom mais escuro (950) ao mais claro (50)
+   2. MODOS ....... qual tom vira fundo, card, texto... no escuro e no claro
+   3. FIXAS ....... cores iguais em todos os temas (sucesso, erro, plataformas)
+   4. TAILWIND .... liga cada variável a uma classe (--card vira bg-card)
+
+   Os componentes nunca usam cor direta, só as classes da seção 4.
+   ═════════════════════════════════════════════════════════════ */
 
 @import "@fontsource-variable/inter";
 @import "@fontsource/rajdhani/500.css";
@@ -10,28 +16,265 @@
 @import "@fontsource/rajdhani/700.css";
 @import "tailwindcss";
 
+/* ─────────────── 1. TEMAS ───────────────
+   950/900 fundos · 800 cards · 700/600 botões · 500 brilho
+   400/300 ícones e links · 200/100/50 textos (ou fundos, no modo claro)
+   --companion: segunda cor do tema (luz de fundo e detalhes)            */
+
+:root,
+[data-theme="blue"] {
+  --tone-950: #081230;
+  --tone-900: #0d1d4a;
+  --tone-800: #142c6b;
+  --tone-700: #1c3f98;
+  --tone-600: #2456d6;
+  --tone-500: #3f7df6;
+  --tone-400: #6fa4ff;
+  --tone-300: #a6c8ff;
+  --tone-200: #d2e3ff;
+  --tone-100: #eaf2ff;
+  --tone-50: #f6f9ff;
+  --companion: #22c3ee;
+}
+
+[data-theme="cyan"] {
+  --tone-950: #04191f;
+  --tone-900: #072b35;
+  --tone-800: #0b4250;
+  --tone-700: #0e5c6e;
+  --tone-600: #0b7690;
+  --tone-500: #12a5bf;
+  --tone-400: #3fcbdf;
+  --tone-300: #8de4ef;
+  --tone-200: #c5f3f8;
+  --tone-100: #e3fafc;
+  --tone-50: #f3fdfe;
+  --companion: #3ddc97;
+}
+
+[data-theme="violet"] {
+  --tone-950: #150b33;
+  --tone-900: #22124f;
+  --tone-800: #341c77;
+  --tone-700: #4a28a8;
+  --tone-600: #6a3de0;
+  --tone-500: #8a63f5;
+  --tone-400: #ab8fff;
+  --tone-300: #cbb9ff;
+  --tone-200: #e3d9ff;
+  --tone-100: #f2edff;
+  --tone-50: #faf8ff;
+  --companion: #e261d8;
+}
+
+[data-theme="pink"] {
+  --tone-950: #26081a;
+  --tone-900: #3d0e2a;
+  --tone-800: #5e1540;
+  --tone-700: #8a1c5b;
+  --tone-600: #c2256f;
+  --tone-500: #ec4a94;
+  --tone-400: #ff80b5;
+  --tone-300: #ffb3d1;
+  --tone-200: #ffd6e6;
+  --tone-100: #ffebf3;
+  --tone-50: #fff7fa;
+  --companion: #9b6bff;
+}
+
+/* laranja */
+[data-theme="amber"] {
+  --tone-950: #211004;
+  --tone-900: #381b07;
+  --tone-800: #56290a;
+  --tone-700: #823c0c;
+  --tone-600: #b84f0c;
+  --tone-500: #f07a1c;
+  --tone-400: #ff9f4d;
+  --tone-300: #ffc78f;
+  --tone-200: #ffe0c2;
+  --tone-100: #fff0e0;
+  --tone-50: #fffaf4;
+  --companion: #ffcf3f;
+}
+
+/* verde */
+[data-theme="emerald"] {
+  --tone-950: #051b12;
+  --tone-900: #0a2d1f;
+  --tone-800: #104532;
+  --tone-700: #156046;
+  --tone-600: #0f7a55;
+  --tone-500: #1fae7a;
+  --tone-400: #4fd3a0;
+  --tone-300: #97ebc8;
+  --tone-200: #c8f6e2;
+  --tone-100: #e5fcf1;
+  --tone-50: #f4fef9;
+  --companion: #b5e048;
+}
+
+/* ─────────────── 2. MODOS ───────────────
+   color-mix(... X%, transparent) = a cor com X% de opacidade */
+
+/* Escuro (padrão) */
+:root {
+  color-scheme: dark;
+
+  /* fundos */
+  --background: var(--tone-950);
+  --background-start: var(--tone-900);
+  --sidebar: color-mix(in oklab, var(--tone-900) 65%, transparent);
+  --card: color-mix(in oklab, var(--tone-800) 50%, transparent);
+  --inset: color-mix(in oklab, var(--tone-950) 55%, transparent);
+  --popover: var(--tone-900);
+  --hover: color-mix(in oklab, var(--tone-300) 11%, transparent);
+
+  /* linhas e sombra */
+  --border: color-mix(in oklab, var(--tone-300) 16%, transparent);
+  --border-strong: color-mix(in oklab, var(--tone-300) 38%, transparent);
+  --shade: #000000;
+
+  /* textos */
+  --foreground: var(--tone-50);
+  --foreground-soft: var(--tone-200);
+  --muted: color-mix(in oklab, var(--tone-200) 72%, var(--tone-800));
+
+  /* destaque */
+  --primary: var(--tone-600);
+  --primary-end: color-mix(in oklab, var(--tone-600) 86%, var(--tone-500));
+  --primary-foreground: #ffffff;
+  --accent: var(--tone-300);
+  --accent-soft: color-mix(in oklab, var(--tone-500) 24%, transparent);
+  --accent-2: var(--companion);
+  --accent-2-soft: color-mix(in oklab, var(--companion) 18%, transparent);
+  --ring: var(--tone-400);
+
+  /* luzes de fundo */
+  --glow: color-mix(in oklab, var(--tone-500) 26%, transparent);
+  --glow-2: color-mix(in oklab, var(--companion) 13%, transparent);
+
+  --success: #5fe0a6;
+  --success-soft: color-mix(in oklab, #1fae7a 24%, transparent);
+  --danger: #ff9aa8;
+  --danger-soft: color-mix(in oklab, #e5364f 24%, transparent);
+}
+
+/* Claro */
+:root[data-mode="light"] {
+  color-scheme: light;
+
+  --background: var(--tone-100);
+  --background-start: var(--tone-200);
+  --sidebar: color-mix(in oklab, #ffffff 58%, transparent);
+  --card: color-mix(in oklab, #ffffff 68%, transparent);
+  --inset: color-mix(in oklab, #ffffff 75%, transparent);
+  --popover: #ffffff;
+  --hover: color-mix(in oklab, var(--tone-600) 10%, transparent);
+
+  --border: color-mix(in oklab, var(--tone-700) 16%, transparent);
+  --border-strong: color-mix(in oklab, var(--tone-700) 42%, transparent);
+  --shade: color-mix(in oklab, var(--tone-800) 45%, transparent);
+
+  --foreground: var(--tone-950);
+  --foreground-soft: var(--tone-800);
+  --muted: color-mix(in oklab, var(--tone-800) 78%, var(--tone-200));
+
+  --accent: var(--tone-700);
+  --accent-soft: color-mix(in oklab, var(--tone-500) 17%, transparent);
+  --accent-2: color-mix(in oklab, var(--companion) 45%, var(--tone-950));
+  --accent-2-soft: color-mix(in oklab, var(--companion) 24%, transparent);
+  --ring: var(--tone-500);
+
+  --glow: color-mix(in oklab, var(--tone-400) 34%, transparent);
+  --glow-2: color-mix(in oklab, var(--companion) 22%, transparent);
+
+  --success: #0b6b46;
+  --success-soft: color-mix(in oklab, #1fae7a 20%, transparent);
+  --danger: #b01c36;
+  --danger-soft: color-mix(in oklab, #e5364f 15%, transparent);
+}
+
+/* ─────────────── 3. FIXAS ─────────────── */
+:root {
+  /* texto e chips em cima das artes dos jogos: sempre claros sobre um véu escuro */
+  --art-foreground: #ffffff;
+  --art-chip: rgb(255 255 255 / 0.15);
+  --art-veil: var(--tone-950);
+  --art-soft: var(--tone-100);
+  --art-accent: var(--tone-300);
+
+  --platform-switch: #e0303a;
+  --platform-ps2: #2f5fd0;
+  --platform-3ds: #c93a5b;
+  --platform-ds: #5d6b82;
+  --platform-n64: #1b8a5a;
+  --platform-snes: #7452c8;
+  --platform-gba: #4b4fc4;
+  --platform-other: #5d6b82;
+}
+
+/* ─────────────── 4. TAILWIND ───────────────
+   "--color-*: initial" remove as cores prontas do Tailwind (bg-blue-500 etc.):
+   só existem as cores deste arquivo.                                        */
+@theme inline {
+  --color-*: initial;
+
+  --color-background: var(--background);
+  --color-background-start: var(--background-start);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-inset: var(--inset);
+  --color-popover: var(--popover);
+  --color-hover: var(--hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-shade: var(--shade);
+  --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-end: var(--primary-end);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
+  --color-accent-2-soft: var(--accent-2-soft);
+  --color-ring: var(--ring);
+  --color-glow: var(--glow);
+  --color-glow-2: var(--glow-2);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-art-veil: var(--art-veil);
+  --color-art-foreground: var(--art-foreground);
+  --color-art-soft: var(--art-soft);
+  --color-art-chip: var(--art-chip);
+  --color-art-accent: var(--art-accent);
+
+  /* tons crus: só para as amostras de tema no perfil */
+  --color-tone-950: var(--tone-950);
+  --color-tone-800: var(--tone-800);
+  --color-tone-600: var(--tone-600);
+  --color-tone-400: var(--tone-400);
+  --color-tone-200: var(--tone-200);
+  --color-companion: var(--companion);
+
+  --color-platform-switch: var(--platform-switch);
+  --color-platform-ps2: var(--platform-ps2);
+  --color-platform-3ds: var(--platform-3ds);
+  --color-platform-ds: var(--platform-ds);
+  --color-platform-n64: var(--platform-n64);
+  --color-platform-snes: var(--platform-snes);
+  --color-platform-gba: var(--platform-gba);
+  --color-platform-other: var(--platform-other);
+}
+
 @theme {
   --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-display: "Rajdhani", "Inter Variable", sans-serif;
-
-  /* Fundos — azul marinho (mais claro que preto) */
-  --color-base-950: #0a1631;
-  --color-base-900: #0e1e40;
-  --color-base-850: #132853;
-  --color-base-800: #183262;
-  --color-base-700: #213f78;
-  --color-base-600: #2c5192;
-
-  /* Destaque — padrão azul. Trocado em tempo real pelo [data-accent] (cor do perfil) */
-  --color-accent-200: #bfdbfe;
-  --color-accent-300: #93c5fd;
-  --color-accent-400: #60a5fa;
-  --color-accent-500: #3b82f6;
-  --color-accent-600: #2563eb;
-
-  /* Brilho secundário (ciano) */
-  --color-glow-400: #22d3ee;
-  --color-glow-500: #06b6d4;
 
   --animate-fade-in: fade-in 0.2s ease-out;
   --animate-scale-in: scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -56,74 +299,70 @@
   }
 }
 
-/* ── Cores de destaque escolhidas no perfil ── */
-:root[data-accent="cyan"] {
-  --color-accent-200: #a5f3fc; --color-accent-300: #67e8f9; --color-accent-400: #22d3ee;
-  --color-accent-500: #06b6d4; --color-accent-600: #0891b2;
-}
-:root[data-accent="violet"] {
-  --color-accent-200: #ddd6fe; --color-accent-300: #c4b5fd; --color-accent-400: #a78bfa;
-  --color-accent-500: #8b5cf6; --color-accent-600: #7c3aed;
-}
-:root[data-accent="pink"] {
-  --color-accent-200: #fbcfe8; --color-accent-300: #f9a8d4; --color-accent-400: #f472b6;
-  --color-accent-500: #ec4899; --color-accent-600: #db2777;
-}
-:root[data-accent="amber"] {
-  --color-accent-200: #fde68a; --color-accent-300: #fcd34d; --color-accent-400: #fbbf24;
-  --color-accent-500: #f59e0b; --color-accent-600: #d97706;
-}
-:root[data-accent="emerald"] {
-  --color-accent-200: #a7f3d0; --color-accent-300: #6ee7b7; --color-accent-400: #34d399;
-  --color-accent-500: #10b981; --color-accent-600: #059669;
-}
-
 @layer base {
   html, body, #root {
     @apply h-full w-full;
   }
 
   body {
-    @apply overflow-hidden bg-base-950 font-sans text-sm text-slate-200 antialiased;
+    @apply overflow-hidden bg-background font-sans text-sm text-foreground antialiased;
   }
 
   button:not(:disabled) {
     @apply cursor-pointer;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   /* Scrollbar fina e discreta */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgb(148 180 255 / 0.2); border-radius: 999px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgb(148 180 255 / 0.4); }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {
-  /* Superfície padrão de card (vidro azulado) */
+  /* Superfície padrão de card (vidro com a cor do tema) */
   .surface {
-    @apply rounded-2xl border border-white/10 bg-base-800/45 shadow-lg shadow-black/10 backdrop-blur-md;
+    @apply rounded-2xl border border-border bg-card shadow-lg shadow-shade/10 backdrop-blur-md;
   }
 
   .input {
-    @apply h-11 w-full rounded-xl border border-white/10 bg-base-950/40 px-4 text-sm text-slate-100
-      placeholder:text-slate-400/70 outline-none transition
-      focus:border-accent-400/60 focus:ring-4 focus:ring-accent-500/15;
+    @apply h-11 w-full rounded-xl border border-border bg-inset px-4 text-sm text-foreground
+      placeholder:text-muted outline-none transition
+      focus:border-ring focus:ring-4 focus:ring-accent-soft;
   }
 
   .btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white
-      bg-linear-to-r from-accent-600 to-accent-400 shadow-lg shadow-accent-500/30 ring-1 ring-white/15 ring-inset transition
-      hover:shadow-accent-500/50 hover:brightness-110 active:scale-[0.98]
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-primary-foreground
+      bg-linear-to-r from-primary to-primary-end shadow-lg shadow-primary/30 transition
+      hover:shadow-primary/50 hover:brightness-110 active:scale-[0.98]
       disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:brightness-100;
   }
 
   .btn-ghost {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-5
-      text-sm font-medium text-slate-100 backdrop-blur transition hover:border-white/25 hover:bg-white/[0.12]
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-hover px-5
+      text-sm font-medium text-foreground transition hover:border-border-strong hover:bg-accent-soft
       active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
+  /* Botão secundário em cima da arte de um jogo */
+  .btn-art {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-art-chip px-5 text-sm font-medium
+      text-art-foreground backdrop-blur transition hover:brightness-150 active:scale-[0.98];
+  }
+
   .label {
-    @apply text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase;
+    @apply text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
   }
 }

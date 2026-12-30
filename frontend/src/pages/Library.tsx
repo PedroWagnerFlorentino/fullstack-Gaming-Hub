@@ -50,14 +50,14 @@ function Library({ games, displayViewMode, title, subtitle, icon, loading, onOpe
 
       {/* CABEÇALHO DA SEÇÃO */}
       <div className="mb-4 flex items-center gap-3">
-        <span className="h-9 w-1 rounded-full bg-linear-to-b from-accent-300 to-accent-600" />
-        {icon && <span className="text-accent-300">{icon}</span>}
+        <span className="h-9 w-1 rounded-full bg-linear-to-b from-ring to-primary" />
+        {icon && <span className="text-accent">{icon}</span>}
         <div>
-          <h2 className="font-display text-[22px] leading-tight font-bold text-white">{title}</h2>
-          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+          <h2 className="font-display text-[22px] leading-tight font-bold text-foreground">{title}</h2>
+          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
         </div>
         {!loading && (
-          <span className="ml-1 self-start rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs font-medium text-slate-300">{games.length}</span>
+          <span className="ml-1 self-start rounded-full bg-hover px-2.5 py-0.5 text-xs font-medium text-foreground-soft">{games.length}</span>
         )}
       </div>
 
@@ -65,7 +65,7 @@ function Library({ games, displayViewMode, title, subtitle, icon, loading, onOpe
       {loading && (
         <div className="flex gap-4 overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-[3/4] w-48 shrink-0 animate-pulse rounded-2xl bg-base-800/60" />
+            <div key={i} className="aspect-[3/4] w-48 shrink-0 animate-pulse rounded-2xl bg-card" />
           ))}
         </div>
       )}

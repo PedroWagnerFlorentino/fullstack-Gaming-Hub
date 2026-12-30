@@ -41,11 +41,11 @@ function PathPicker({ kind, value, onChange, placeholder, id }: PathPickerProps)
                 type="button"
                 onClick={open}
                 title={value || undefined}
-                className="group flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/10 bg-base-950/40 px-4 text-left text-sm transition
-                    hover:border-accent-400/50 hover:bg-base-950/60 focus-visible:border-accent-400/60 focus-visible:ring-4 focus-visible:ring-accent-500/15 focus-visible:outline-none"
+                className="group flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-border bg-inset px-4 text-left text-sm transition
+                    hover:border-border-strong hover:bg-hover focus-visible:border-border-strong focus-visible:ring-4 focus-visible:ring-accent-soft focus-visible:outline-none"
             >
-                <Icon className="size-[18px] shrink-0 text-accent-300" />
-                <span className={`truncate ${value ? "text-slate-100" : "text-slate-400/80"}`}>
+                <Icon className="size-[18px] shrink-0 text-accent" />
+                <span className={`truncate ${value ? "text-foreground" : "text-muted"}`}>
                     {value || placeholder || (kind === "folder" ? "Nenhuma pasta selecionada" : "Nenhum arquivo selecionado")}
                 </span>
                 {value && (
@@ -53,7 +53,7 @@ function PathPicker({ kind, value, onChange, placeholder, id }: PathPickerProps)
                         role="button"
                         aria-label="Limpar"
                         onClick={(e) => { e.stopPropagation(); onChange("") }}
-                        className="ml-auto grid size-6 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white"
+                        className="ml-auto grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-foreground"
                     >
                         <X className="size-3.5" />
                     </span>

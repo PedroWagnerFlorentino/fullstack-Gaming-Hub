@@ -32,14 +32,14 @@ function Toast() {
         <div
             role="status"
             onClick={clear}
-            className={`fixed top-20 left-1/2 z-[60] -translate-x-1/2 flex max-w-md cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 text-sm whitespace-pre-line
-                shadow-2xl shadow-black/40 backdrop-blur-xl
-                ${isSuccess ? "border-emerald-400/25 bg-emerald-950/80 text-emerald-100" : "border-rose-400/25 bg-rose-950/80 text-rose-100"}
+            className={`fixed top-20 left-1/2 z-[60] -translate-x-1/2 flex max-w-md cursor-pointer items-start gap-3 rounded-2xl border bg-popover px-4 py-3 text-sm whitespace-pre-line text-foreground
+                shadow-2xl shadow-shade/40 
+                ${isSuccess ? "border-success/40" : "border-danger/40"}
                 ${isLeaving ? "animate-toast-out" : "animate-toast-in"}`}
         >
             {isSuccess
-                ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-                : <XCircle className="mt-0.5 size-4 shrink-0 text-rose-400" />}
+                ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
+                : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
             <span>{displayed.message}</span>
         </div>
     )

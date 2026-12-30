@@ -17,12 +17,15 @@ export interface Emulator {
     emulator_path: string;
 }
 
-export type AvatarColor = "blue" | "cyan" | "violet" | "pink" | "amber" | "emerald"
+export type ThemeColor = "blue" | "cyan" | "violet" | "pink" | "amber" | "emerald"
+
+export type ThemeMode = "dark" | "light"
 
 export interface UserProfile {
     username: string;
     bio: string;
-    avatar_color: AvatarColor;
+    avatar_color: ThemeColor; // também é a cor do tema
+    theme_mode: ThemeMode;
 }
 
 export interface IgdbStatus {

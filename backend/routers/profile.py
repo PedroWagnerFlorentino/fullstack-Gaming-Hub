@@ -67,16 +67,18 @@ def delete_config():
     return current_status()
 
 
-# ── Dados do usuário (nome, bio e cor do avatar) ──
-USER_DEFAULTS = {"username": "Player", "bio": "", "avatar_color": "blue"}
-# a cor do avatar também define a cor de destaque do app
+# ── Dados do usuário (nome, bio e tema do app) ──
+USER_DEFAULTS = {"username": "Player", "bio": "", "avatar_color": "blue", "theme_mode": "dark"}
+# a cor do avatar também é a cor do tema (frontend/src/index.css)
 AVATAR_COLORS = {"blue", "cyan", "violet", "pink", "amber", "emerald"}
+THEME_MODES = {"dark", "light"}
 
 
 class UserProfile(BaseModel):
     username: str = USER_DEFAULTS["username"]
     bio: str = USER_DEFAULTS["bio"]
     avatar_color: str = USER_DEFAULTS["avatar_color"]
+    theme_mode: str = USER_DEFAULTS["theme_mode"]
 
 
 def _get_user() -> UserProfile:
@@ -102,8 +104,11 @@ def update_user(user: UserProfile):
         raise HTTPException(status_code=400, detail="A bio deve ter no máximo 160 caracteres.")
     if user.avatar_color not in AVATAR_COLORS:
         raise HTTPException(status_code=400, detail="Cor de avatar inválida.")
+    if user.theme_mode not in THEME_MODES:
+        raise HTTPException(status_code=400, detail="Modo de tema inválido.")
 
     set_settings("profile_username", username)
     set_settings("profile_bio", user.bio.strip())
     set_settings("profile_avatar_color", user.avatar_color)
+    set_settings("profile_theme_mode", user.theme_mode)
     return _get_user()

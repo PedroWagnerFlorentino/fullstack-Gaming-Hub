@@ -41,12 +41,12 @@ function App() {
   }
 
   return (
-    <div className="relative flex h-screen overflow-clip bg-linear-to-br from-base-850 via-base-950 to-base-950">
+    <div className="relative flex h-screen overflow-clip bg-linear-to-br from-background-start via-background to-background">
       {/* luzes de fundo (usam a cor de destaque) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-48 right-[10%] size-[640px] rounded-full bg-accent-500/15 blur-[140px]" />
-        <div className="absolute top-1/2 -left-40 size-[520px] rounded-full bg-glow-500/10 blur-[140px]" />
-        <div className="absolute -right-32 -bottom-48 size-[520px] rounded-full bg-accent-600/10 blur-[140px]" />
+        <div className="absolute -top-48 right-[10%] size-[640px] rounded-full bg-glow blur-[140px]" />
+        <div className="absolute top-1/2 -left-40 size-[520px] rounded-full bg-glow-2 blur-[140px]" />
+        <div className="absolute -right-32 -bottom-48 size-[520px] rounded-full bg-glow blur-[140px]" />
       </div>
 
       <Toast />
