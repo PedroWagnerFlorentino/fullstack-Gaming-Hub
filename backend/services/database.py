@@ -1,8 +1,9 @@
 import os
 import sqlite3
 
-# Caminho absoluto: o banco é sempre o mesmo, independente da pasta de onde o servidor é iniciado
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gaming_hub.db")
+# Caminho absoluto: o banco é sempre o mesmo, independente da pasta de onde o servidor é iniciado.
+# GAMING_HUB_DB troca o arquivo (testes, ou a pasta de dados do usuário no app desktop).
+DB_PATH = os.environ.get("GAMING_HUB_DB") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gaming_hub.db")
 
 def get_db():
     """Função para criar o database e a conecção"""
@@ -24,15 +25,18 @@ def init_db_games(conn):
             genre VARCHAR(500),
             summary TEXT,
             trailer_video_id TEXT,
-            banner_url VARCHAR(500)
+            banner_url VARCHAR(500),
+            is_favorite INTEGER NOT NULL DEFAULT 0
         );
         """
     )
 
-    # migração: bancos criados antes da coluna banner_url existir
+    # migração: bancos criados antes destas colunas existirem
     columns = {row["name"] for row in cur.execute("PRAGMA table_info(gaming_hub_games)")}
     if "banner_url" not in columns:
         cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN banner_url VARCHAR(500)")
+    if "is_favorite" not in columns:
+        cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
 
     conn.commit()
     
@@ -48,6 +52,26 @@ def init_db_emulators(conn):
         );
         """
     )
+
+    conn.commit()
+
+
+def init_db_play_sessions(conn):
+    cur = conn.cursor()
+
+    # uma linha por vez que o jogo foi aberto; totais e "último jogado" são calculados daqui
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS play_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id INTEGER NOT NULL REFERENCES gaming_hub_games(id),
+            started_at TEXT NOT NULL,
+            ended_at TEXT NOT NULL,
+            duration_seconds INTEGER NOT NULL DEFAULT 0
+        );
+        """
+    )
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_play_sessions_game ON play_sessions (game_id)")
 
     conn.commit()
 

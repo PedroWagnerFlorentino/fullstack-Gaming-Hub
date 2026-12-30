@@ -4,8 +4,9 @@ from routers.games import games_router
 from routers.emulators import emulators_router
 from routers.profile import profile_routers
 from routers.system import system_router
+from routers.stats import stats_router
 from fastapi.middleware.cors import CORSMiddleware
-from services.database import get_db, init_db_games, init_db_emulators, init_db_profile_settings
+from services.database import get_db, init_db_games, init_db_emulators, init_db_play_sessions, init_db_profile_settings
 from contextlib import asynccontextmanager
 
 @asynccontextmanager
@@ -14,9 +15,10 @@ async def lifespan(app: FastAPI):
     conn = get_db()
     init_db_games(conn) 
     init_db_emulators(conn) 
+    init_db_play_sessions(conn)
     init_db_profile_settings(conn) 
+    conn.close() #fecha a conecção: cada requisição abre a sua
     yield
-    conn.close() #fecha a conecção
 
 
 app = FastAPI(lifespan=lifespan)
@@ -41,9 +43,11 @@ app.include_router(games_router, prefix="/games", tags=["Games"])
 app.include_router(emulators_router, prefix="/emulators", tags=["Emulators"])
 app.include_router(profile_routers, prefix="/profile", tags=["Profile"])
 app.include_router(system_router, prefix="/system", tags=["System"])
+app.include_router(stats_router, prefix="/stats", tags=["Stats"])
+
 @app.get("/")
 def read_root():
     return {"status": "online", "message": "API rodando normalmente"}
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")

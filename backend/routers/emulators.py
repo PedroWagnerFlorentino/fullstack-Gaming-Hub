@@ -3,6 +3,7 @@ import os
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from services.database import get_db
+from services import playtime
 import subprocess
 
 emulators_router = APIRouter()
@@ -21,7 +22,7 @@ class LaunchPath(BaseModel):
     rom_path: str
 
 
-def launch_game(paths: LaunchPath):
+def launch_game(paths: LaunchPath) -> subprocess.Popen:
     if not os.path.isfile(paths.emulator_path) or not os.path.splitext(paths.emulator_path)[1].lower() == ".exe":
         raise HTTPException(
             status_code=404,
@@ -33,18 +34,19 @@ def launch_game(paths: LaunchPath):
             detail="ROM não encontrada. Revise o caminho em Configurações.",
         )
     
+    # cwd = pasta do emulador: muitos emuladores procuram BIOS/configs relativos ao executável
+    cwd, rom = os.path.dirname(paths.emulator_path) or None, paths.rom_path
+    if not os.path.dirname(rom).isascii():
+        # o melonDS não encontra a ROM quando alguma pasta tem acento (ex.: "Pokédex");
+        # abrindo de dentro da pasta, só o nome do arquivo precisa ser passado
+        cwd, rom = os.path.split(rom)
+
     try:
-        # cwd = pasta do emulador: muitos emuladores procuram BIOS/configs relativos ao executável
-        subprocess.Popen(
-            [paths.emulator_path, paths.rom_path],
-            cwd=os.path.dirname(paths.emulator_path) or None,
-        )
+        return subprocess.Popen([paths.emulator_path, rom], cwd=cwd)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Emulador ou ROM não encontrado. Revise os caminhos.")
     except OSError as e:
         raise HTTPException(status_code=500, detail=f"Ocorreu um erro ao executar: {e}")
-
-    return {"message": "Jogo executado com sucesso, aguarde a execução."}
 
 @emulators_router.post("/register-emulators")
 def register_emulator(paths: EmulatorRegister):
@@ -132,4 +134,14 @@ def launch_requisition(game_id :int):
     finally:
         conn.close()        
     
-    return launch_game(LaunchPath(emulator_path=emulator_path, rom_path=game_path))
+    if not playtime.reserve(game_id):
+        raise HTTPException(status_code=409, detail="Esse jogo já está aberto.")
+
+    try:
+        process = launch_game(LaunchPath(emulator_path=emulator_path, rom_path=game_path))
+    except HTTPException:
+        playtime.release(game_id)  # não abriu: libera para tentar de novo
+        raise
+
+    playtime.track(game_id, process)
+    return {"message": "Jogo executado com sucesso, aguarde a execução."}

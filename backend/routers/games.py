@@ -2,9 +2,12 @@ from time import sleep
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from services.igdb import IGDB_ERRORS, InvalidCredentialsError, get_game_data, get_trailer_from_igdb, is_igdb_configured
+from services.igdb import IGDB_ERRORS, GameData, InvalidCredentialsError, get_game_data, is_igdb_configured
+from services.covers import CoverFinder
 from services.database import get_db
-import os, re
+from services.playtime import playing_ids
+from services.titles import clean_title
+import os
 
 class ScanRequest(BaseModel):
     folders: list[str]
@@ -20,22 +23,25 @@ class GamesResponse(BaseModel):
     trailer_video_id: str | None = None
     banner: str | None = None
     rom_path: str
+    is_favorite: bool = False
+    is_playing: bool = False
+    playtime_seconds: int = 0
+    last_played: str | None = None
+
+
+class FavoriteRequest(BaseModel):
+    is_favorite: bool
+
+
+class SessionResponse(BaseModel):
+    id: int
+    started_at: str
+    ended_at: str
+    duration_seconds: int
+
 
 MAX_CONSECUTIVE_FAILURES = 3
 
-
-def clean_title(filename: str) -> str:
-    """Function for clean the game title"""
-    #remove tudo entre parenteses e colchetes
-    cleaned = re.sub(r'\[.*?\]', '', filename)
-    cleaned = re.sub(r'\(.*?\)', '', cleaned)
-
-    #remove todos os hifens e underscores
-    cleaned = re.sub(r'[-_]+', ' ', cleaned)
-
-    #remove remove espaços duplos
-    cleaned = re.sub(r'\s+', ' ', cleaned)
-    return cleaned.strip()
 
 ROM_EXTENSIONS = {
     ".iso": "PlayStation2",
@@ -53,10 +59,19 @@ def get_games():
     conn = get_db()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT * FROM gaming_hub_games ORDER BY title COLLATE NOCASE")
+        cur.execute(
+            """SELECT g.*,
+                      COALESCE(SUM(s.duration_seconds), 0) AS playtime_seconds,
+                      MAX(s.started_at) AS last_played
+               FROM gaming_hub_games g LEFT JOIN play_sessions s ON s.game_id = g.id
+               GROUP BY g.id
+               ORDER BY g.title COLLATE NOCASE"""
+        )
         rows = cur.fetchall()
     finally:
         conn.close()
+
+    playing = playing_ids()
 
     return [
         GamesResponse(
@@ -69,9 +84,43 @@ def get_games():
             trailer_video_id=game["trailer_video_id"] or None,
             banner=game["banner_url"] or None,
             rom_path=game["rom_path"],
+            is_favorite=bool(game["is_favorite"]),
+            is_playing=game["id"] in playing,
+            playtime_seconds=game["playtime_seconds"],
+            last_played=game["last_played"],
         )
         for game in rows
     ]
+
+
+@games_router.patch("/{game_id}/favorite")
+def set_favorite(game_id: int, body: FavoriteRequest):
+    conn = get_db()
+    try:
+        cur = conn.execute("UPDATE gaming_hub_games SET is_favorite = ? WHERE id = ?", (body.is_favorite, game_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Jogo não encontrado")
+    return {"id": game_id, "is_favorite": body.is_favorite}
+
+
+@games_router.get("/{game_id}/sessions", response_model=list[SessionResponse])
+def get_sessions(game_id: int, limit: int = 20):
+    """Últimas vezes que o jogo foi aberto, da mais recente para a mais antiga."""
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            """SELECT id, started_at, ended_at, duration_seconds FROM play_sessions
+               WHERE game_id = ? ORDER BY id DESC LIMIT ?""",
+            (game_id, limit),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(row) for row in rows]
+
 
 @games_router.get("/{game_id}/trailer")
 def get_trailer_id(game_id: int):
@@ -93,7 +142,7 @@ def get_trailer_id(game_id: int):
             return {"video_id": None}
 
         try:
-            video_id = get_trailer_from_igdb(clean_title(game["title"]))
+            video_id = get_game_data(clean_title(game["title"]), game["platform"]).trailer
         except IGDB_ERRORS:
             raise HTTPException(status_code=502, detail="Não foi possível consultar o IGDB agora.")
 
@@ -117,7 +166,8 @@ def scan_folder(folders: ScanRequest):
         if not os.path.isdir(folder):
             raise HTTPException(status_code=404, detail=f"A pasta '{folder}' não existe ou não é um diretório.")
 
-    use_igdb = is_igdb_configured()
+    covers = CoverFinder()
+    use_igdb = is_igdb_configured()  # opcional: gêneros, sinopse, banner e trailer
     added = []
     consecutive_failures = 0
 
@@ -142,14 +192,15 @@ def scan_folder(folders: ScanRequest):
                     continue  # jogo já cadastrado
 
                 clean_name_game = clean_title(name)
-                cover = genre = summary = banner = None
+                cover = covers.find(ROM_EXTENSIONS[ext], rom_path)
+                data = None  # None = ainda não buscado no IGDB
 
                 if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
                     use_igdb = False  # IGDB fora do ar: segue o scan sem metadados
 
                 if use_igdb:
                     try:
-                        cover, genre, summary, banner = get_game_data(clean_name_game)
+                        data = get_game_data(clean_name_game, ROM_EXTENSIONS[ext])
                         consecutive_failures = 0
                     except InvalidCredentialsError:
                         use_igdb = False
@@ -161,23 +212,23 @@ def scan_folder(folders: ScanRequest):
                     "title": clean_name_game,
                     "platform": ROM_EXTENSIONS[ext],
                     "rom_path": rom_path,
-                    "cover": cover or None,
-                    "genre": genre or None,
-                    "summary": summary or None,
-                    # "" = já buscado no IGDB e sem banner; None = ainda não buscado
-                    "banner": banner if use_igdb and banner is not None else None,
+                    "cover": cover or (data.cover if data else None) or None,
+                    "genre": data.genres if data else None,
+                    "summary": data.summary if data else None,
+                    "banner": data.banner if data else None,
+                    "trailer": data.trailer if data else None,
                 }
 
                 cur.execute(
                     """
                     INSERT INTO gaming_hub_games
-                    (title, platform, rom_path, cover_url, genre, summary, banner_url)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, (game["title"], game["platform"], game["rom_path"], game["cover"], game["genre"], game["summary"], game["banner"])
+                    (title, platform, rom_path, cover_url, genre, summary, banner_url, trailer_video_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (game["title"], game["platform"], game["rom_path"], game["cover"], game["genre"], game["summary"], game["banner"], game["trailer"])
                 )
+                # salva a cada jogo: não trava o banco durante o scan (ex.: jogo aberto salvando o tempo)
+                conn.commit()
                 added.append(game)
-
-        conn.commit()
     finally:
         conn.close()
     return added
@@ -185,31 +236,35 @@ def scan_folder(folders: ScanRequest):
 
 @games_router.post("/enrich")
 def enrich_games():
-    if not is_igdb_configured():
-        raise HTTPException(status_code=400, detail="Configure o IGDB no Perfil primeiro")
-
-    conn = get_db()
+    """Com IGDB: busca de novo os dados de todos os jogos. Sem IGDB: só as capas que faltam."""
+    use_igdb = is_igdb_configured()
+    covers = CoverFinder()
     updated = not_found = failed = 0
     consecutive_failures = 0
-    stopped_early = False
-    games = []
 
+    conn = get_db()
     try:
         cur = conn.cursor()
-        cur.execute("""SELECT * FROM gaming_hub_games
-                       WHERE cover_url IS NULL OR cover_url = ''
-                          OR genre IS NULL OR genre = ''
-                          OR summary IS NULL OR summary = ''
-                          OR banner_url IS NULL""")
+        cur.execute("SELECT * FROM gaming_hub_games WHERE ? OR cover_url IS NULL OR cover_url = ''", (use_igdb,))
         games = cur.fetchall()
 
         for game in games:
             if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
-                stopped_early = True
-                break
+                break  # IGDB fora do ar
+
+            cover = covers.find(game["platform"], game["rom_path"])
+
+            if not use_igdb:
+                if cover:
+                    cur.execute("UPDATE gaming_hub_games SET cover_url = ? WHERE id = ?", (cover, game["id"]))
+                    conn.commit()
+                    updated += 1
+                else:
+                    not_found += 1
+                continue
 
             try:
-                cover, genres, summary, banner = get_game_data(clean_title(game["title"]))
+                data = get_game_data(clean_title(game["title"]), game["platform"])
             except InvalidCredentialsError:
                 raise HTTPException(status_code=400, detail="Credenciais do IGDB inválidas")
             except IGDB_ERRORS:
@@ -220,27 +275,20 @@ def enrich_games():
             consecutive_failures = 0
             sleep(0.3)  # IGDB rate limit
 
-            if not (cover or genres or summary or banner):
-                # marca como "já buscado" para não consultar o banner de novo toda vez
-                cur.execute("UPDATE gaming_hub_games SET banner_url = COALESCE(banner_url, '') WHERE id = ?", (game["id"],))
-                conn.commit()
-                not_found += 1
-                continue
-
-            # COALESCE mantém o valor antigo quando o IGDB não devolve aquele campo
+            # troca tudo, mesmo por vazio: o que estava salvo pode ser de outro jogo
             cur.execute("""UPDATE gaming_hub_games
-                           SET cover_url = COALESCE(?, cover_url),
-                               genre = COALESCE(?, genre),
-                               summary = COALESCE(?, summary),
-                               banner_url = ?
+                           SET cover_url = ?, genre = ?, summary = ?, banner_url = ?, trailer_video_id = ?
                            WHERE id = ?""",
-                        (cover or None, genres or None, summary or None, banner or "", game["id"]))
-
+                        (cover or data.cover or game["cover_url"], data.genres, data.summary,
+                         data.banner, data.trailer, game["id"]))
             conn.commit()
-            updated += 1
+            if data == GameData():
+                not_found += 1
+            else:
+                updated += 1
     finally:
         conn.close()
 
-    attempted = updated + not_found + failed
+    pending = len(games) - (updated + not_found + failed)
     return {"total": len(games), "updated": updated, "not_found": not_found, "failed": failed,
-            "stopped_early": stopped_early, "pending": len(games) - attempted}
+            "stopped_early": pending > 0, "pending": pending}

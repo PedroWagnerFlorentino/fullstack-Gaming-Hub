@@ -1,6 +1,18 @@
 import requests
 import time
+from typing import NamedTuple
 from services.settings import get_config
+from services.titles import is_short_for, same_title
+
+# plataforma do app -> id do console no IGDB
+IGDB_PLATFORMS = {"PlayStation2": 8, "Nintendo Switch": 130, "Nintendo 3DS": 37, "Nintendo DS": 20}
+
+# DLC, expansão, mod, temporada, fork, pacote e atualização: não são o jogo em si
+IGNORED_GAME_TYPES = (1, 2, 5, 7, 12, 13, 14)
+
+# tipos de arte que servem de banner, do melhor para o pior:
+# arte principal com logo, sem logo, arte comum
+BANNER_ARTWORK_TYPES = [3, 2, 1]
 
 class InvalidCredentialsError(Exception):
     pass
@@ -102,38 +114,81 @@ def _image_url(image: dict | None, size: str) -> str:
     return "https:" + url.replace("t_thumb", size)
 
 
-def get_game_data(game_title: str) -> tuple[str, str, str, str]:
-    """Retorna (capa, gêneros, sinopse, banner). Strings vazias quando não encontrado."""
-    data = _query_igdb(
-        f'search "{_escape(game_title)}"; '
-        'fields name,cover.url,genres.name,summary,artworks.url,screenshots.url; limit 1;'
+class GameData(NamedTuple):
+    """Dados de um jogo. Campo vazio = o IGDB não tem."""
+    cover: str = ""
+    genres: str = ""
+    summary: str = ""
+    banner: str = ""
+    trailer: str = ""
+
+
+def get_game_data(title: str, platform: str) -> GameData:
+    game = _find_game(title, platform)
+    if game is None:
+        return GameData()
+
+    return GameData(
+        cover=_image_url(game.get("cover"), "t_cover_big"),
+        genres=", ".join(g["name"] for g in game.get("genres", []) if "name" in g),
+        summary=game.get("summary", ""),
+        banner=_pick_banner(game),
+        trailer=_pick_trailer(game),
     )
 
-    if not data:
-        return "", "", "", ""
 
-    game = data[0]
-    cover = _image_url(game.get("cover"), "t_cover_big")
-
-    # banner: prefere artwork oficial; se não houver, usa um screenshot
-    images = game.get("artworks") or game.get("screenshots") or []
-    banner = _image_url(images[0] if images else None, "t_1080p")
-
-    genres = ", ".join(g["name"] for g in game.get("genres", []) if "name" in g)
-    summary = game.get("summary", "")
-
-    return cover, genres, summary, banner
+def _find_game(title: str, platform: str) -> dict | None:
+    """Procura o jogo pelo nome E pelo console. Sem certeza, devolve None: melhor sem dados que com dados errados."""
+    # a 2ª busca acha nomes que o IGDB escreve junto: "Pokemon Heart Gold" -> "Pokémon HeartGold"
+    for search in (title, title.split(" ")[0]):
+        game = _best_match(title, _search_games(search, platform))
+        if game:
+            return game
+    return None
 
 
-def get_trailer_from_igdb(game_title: str) -> str | None:
-    data = _query_igdb(f'search "{_escape(game_title)}"; fields name,videos.name,videos.video_id; limit 1;')
+def _search_games(search: str, platform: str) -> list:
+    filters = f"game_type != ({','.join(map(str, IGNORED_GAME_TYPES))})"
+    if platform in IGDB_PLATFORMS:
+        filters += f" & platforms = ({IGDB_PLATFORMS[platform]})"
 
-    if not data:
-        return None
+    return _query_igdb(
+        f'search "{_escape(search)}"; where {filters}; limit 100; '
+        "fields name,alternative_names.name,cover.url,genres.name,summary,videos.name,videos.video_id,"
+        "artworks.url,artworks.width,artworks.height,artworks.artwork_type,"
+        "screenshots.url,screenshots.width,screenshots.height;"
+    )
 
-    videos = data[0].get("videos", [])
-    if not videos:
-        return None
 
-    best = next((v for v in videos if "trailer" in v.get("name", "").lower()), videos[0])
-    return best.get("video_id")
+def _best_match(title: str, results: list) -> dict | None:
+    for game in results:
+        if same_title(title, game["name"]):
+            return game
+    for game in results:
+        if any(same_title(title, alt["name"]) for alt in game.get("alternative_names", [])):
+            return game
+
+    # nome incompleto: só vale quando um único jogo combina
+    matches = [game for game in results if is_short_for(title, game["name"])]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _pick_banner(game: dict) -> str:
+    """Melhor imagem deitada. Logotipos, ícones e imagens pequenas ficam de fora."""
+    artworks = [a for a in game.get("artworks", []) if a.get("artwork_type") in BANNER_ARTWORK_TYPES]
+    artworks.sort(key=lambda a: BANNER_ARTWORK_TYPES.index(a["artwork_type"]))
+    screenshots = game.get("screenshots", [])
+
+    # 1º arte grande, 2º print grande, 3º arte média (print médio fica feio ampliado)
+    for images, min_width in ((artworks, 1000), (screenshots, 1000), (artworks, 600)):
+        for image in images:
+            width, height = image.get("width", 0), image.get("height", 0)
+            if width >= min_width and height and 1.3 <= width / height <= 2.2:
+                return _image_url(image, "t_720p")
+    return ""
+
+
+def _pick_trailer(game: dict) -> str:
+    videos = game.get("videos", [])
+    trailer = next((v for v in videos if "trailer" in v.get("name", "").lower()), None)
+    return (trailer or {}).get("video_id", "")
