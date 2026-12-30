@@ -21,7 +21,7 @@ function Topbar({ search, setSearch, onNavigate }: TopbarProps) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Buscar jogos"
-          className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-12 text-sm text-foreground outline-none backdrop-blur-md
+          className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-12 text-sm text-foreground outline-none
             transition placeholder:text-muted focus:border-border-strong focus:bg-card focus:ring-4 focus:ring-accent-soft"
         />
         {search && (

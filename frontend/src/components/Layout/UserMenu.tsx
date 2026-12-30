@@ -54,7 +54,7 @@ function UserMenu({ onNavigate }: UserMenuProps) {
                 <div
                     role="menu"
                     className="animate-scale-in absolute top-full right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-border
-                        bg-popover p-1.5 shadow-2xl shadow-shade/50 backdrop-blur-xl"
+                        bg-popover p-1.5 shadow-2xl shadow-shade/50"
                 >
                     <div className="flex items-center gap-3 px-3 py-3">
                         <Avatar name={user.username} />

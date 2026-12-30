@@ -3,16 +3,23 @@ import { useEffect, useState } from "react"
 import { ChevronDown, FolderOpen, Gamepad2, Loader2, Play, PlayCircle, VideoOff, X } from "lucide-react"
 import type { Game } from "../types/Games"
 import { getTrailer } from "../services/gameServices"
+import { useGameActions } from "../hooks/useGameActions"
+import BlurredArt from "./BlurredArt"
+import FavoriteButton from "./FavoriteButton"
+import PlayHistory from "./PlayHistory"
+import { ART_STYLE } from "../utils/artStyle"
 import { platformInfo } from "../utils/platforms"
 
 type TrailerStatus = "loading" | "ready" | "none" | "error"
 interface GameDetailsModalProps {
     game: Game | null
     onClose: () => void
-    onPlay: (game: Game) => void
 }
 
-function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
+function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
+
+    const { play } = useGameActions()
+    const [playingTrailer, setPlayingTrailer] = useState(false)
 
     const [videoId, setVideoId] = useState<string | null>(null)
     const [trailerStatus, setTrailerStatus] = useState<TrailerStatus>("loading")
@@ -32,6 +39,7 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
         if (!game) return;
         setExpanded(false)
         setVideoId(null)
+        setPlayingTrailer(false)
         setTrailerStatus("loading")
         let canceled = false;
         getTrailer(game.id)
@@ -55,7 +63,7 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
     return createPortal(
         <div
             onClick={onClose}
-            className="animate-fade-in fixed inset-0 z-50 grid place-items-center bg-art-veil/70 p-6 backdrop-blur-md"
+            className="animate-fade-in fixed inset-0 z-50 grid place-items-center bg-art-veil/85 p-6"
         >
             <div
                 onClick={(e) => e.stopPropagation()}
@@ -63,24 +71,23 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
                 aria-modal="true"
                 aria-label={game.title}
                 className="animate-scale-in relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-border-strong
-                    bg-popover shadow-2xl shadow-shade/50 backdrop-blur-2xl"
+                    bg-popover shadow-2xl shadow-shade/50"
             >
-                {/* arte do jogo no fundo, à direita */}
-                {background && (
-                    <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-3/4 [mask-image:linear-gradient(to_right,transparent,black_45%)]">
-                        <img
-                            src={background}
-                            alt=""
-                            className={`size-full object-cover ${game.banner ? "opacity-45" : "scale-110 opacity-30 blur-2xl saturate-150"}`}
-                        />
-                        <div className="absolute inset-0 bg-linear-to-t from-popover via-popover/60 to-popover/10" />
-                    </div>
+                {background && <BlurredArt src={background} className="opacity-30" />}
+                {/* banner bem apagado no canto de cima, à direita */}
+                {game.banner && ART_STYLE === "merged" && (
+                    <img
+                        src={game.banner}
+                        alt=""
+                        aria-hidden
+                        className="art-fade-corner pointer-events-none absolute top-0 right-0 h-3/5 w-3/4 object-cover object-top opacity-40"
+                    />
                 )}
 
                 <button
                     onClick={onClose}
                     aria-label="Fechar"
-                    className="absolute top-5 right-5 z-20 grid size-10 place-items-center rounded-full bg-art-veil/60 text-art-foreground backdrop-blur transition hover:bg-art-veil/90"
+                    className="absolute top-5 right-5 z-20 grid size-10 place-items-center rounded-full bg-art-veil/60 text-art-foreground transition hover:bg-art-veil/90"
                 >
                     <X className="size-5" />
                 </button>
@@ -95,9 +102,18 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
                                 : <div className="grid size-full place-items-center"><Gamepad2 className="size-14 text-muted" /></div>}
                         </div>
 
-                        <button className="btn-primary h-13 w-full rounded-2xl text-base" onClick={() => onPlay(game)}>
-                            <Play className="size-5 fill-current" /> Jogar agora
-                        </button>
+                        <div className="flex gap-3">
+                            <button
+                                className="btn-primary h-13 flex-1 rounded-2xl text-base"
+                                onClick={() => { play(game); onClose() }}
+                                disabled={game.is_playing}
+                            >
+                                <Play className="size-5 fill-current" /> {game.is_playing ? "Jogando agora" : "Jogar agora"}
+                            </button>
+                            <FavoriteButton game={game} className="btn-ghost size-13 shrink-0 rounded-2xl px-0" />
+                        </div>
+
+                        <PlayHistory key={game.id} game={game} />
 
                         <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-inset p-3 text-xs text-foreground-soft">
                             <FolderOpen className="mt-0.5 size-4 shrink-0 text-accent" />
@@ -108,7 +124,7 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
                     {/* ── COLUNA DIREITA: info + trailer ── */}
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 pr-12">
-                            <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-hover py-1 pr-3 pl-1 text-sm font-semibold text-foreground backdrop-blur">
+                            <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-hover py-1 pr-3 pl-1 text-sm font-semibold text-foreground">
                                 <span className={`grid size-6 place-items-center rounded-md text-primary-foreground ${platform.color}`}><Gamepad2 className="size-3.5" /></span>
                                 {platform.label}
                             </span>
@@ -152,12 +168,27 @@ function GameDetailsModal({ game, onClose, onPlay }: GameDetailsModalProps) {
                                     {trailerStatus === "none" ? "Trailer indisponível para este jogo." : "Não foi possível carregar o trailer."}
                                 </span>
                             )}
-                            {trailerStatus === "ready" && videoId && (
+                            {/* o player do YouTube é pesado: só carrega depois do clique */}
+                            {trailerStatus === "ready" && videoId && !playingTrailer && (
+                                <button
+                                    onClick={() => setPlayingTrailer(true)}
+                                    aria-label={`Assistir ao trailer de ${game.title}`}
+                                    className="group relative size-full"
+                                >
+                                    <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" className="size-full object-cover" />
+                                    <span className="absolute inset-0 grid place-items-center bg-art-veil/30 transition group-hover:bg-art-veil/10">
+                                        <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition group-hover:scale-110">
+                                            <Play className="size-7 fill-current" />
+                                        </span>
+                                    </span>
+                                </button>
+                            )}
+                            {trailerStatus === "ready" && videoId && playingTrailer && (
                                 <iframe
                                     className="size-full"
-                                    src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                                    src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`}
                                     title={`Trailer de ${game.title}`}
-                                    allow="encrypted-media; picture-in-picture; fullscreen"
+                                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                                     allowFullScreen
                                 />
                             )}

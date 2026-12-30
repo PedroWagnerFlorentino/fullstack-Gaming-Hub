@@ -14,12 +14,11 @@ interface NavItem {
   icon: ReactNode
   label: string
   id: PageId
-  soon?: boolean
 }
 
 const NAV_MAIN: NavItem[] = [
   { icon: <Library className="size-5" />, label: "Biblioteca", id: "library" },
-  { icon: <Star className="size-5" />, label: "Favoritos", id: "favorites", soon: true },
+  { icon: <Star className="size-5" />, label: "Favoritos", id: "favorites" },
 ]
 
 const NAV_BOTTOM: NavItem[] = [
@@ -51,8 +50,7 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
     `group relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition
     ${active
       ? "bg-linear-to-r from-primary to-primary-end text-primary-foreground shadow-lg shadow-primary/30"
-      : "text-foreground-soft hover:bg-hover hover:text-foreground"}
-    disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`
+      : "text-foreground-soft hover:bg-hover hover:text-foreground"}`
 
   const fade = `truncate whitespace-nowrap transition-opacity duration-200 ${collapsed ? "opacity-0" : "opacity-100"}`
 
@@ -61,8 +59,7 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
     return (
       <button
         key={item.id}
-        onClick={() => !item.soon && onNavigate(item.id)}
-        disabled={item.soon}
+        onClick={() => onNavigate(item.id)}
         title={collapsed ? item.label : undefined}
         className={itemClass(active)}
       >
@@ -75,16 +72,13 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
             {allGames.length}
           </span>
         )}
-        {!collapsed && item.soon && (
-          <span className="ml-auto rounded-full bg-hover px-2 py-0.5 text-[10px] font-medium text-muted">em breve</span>
-        )}
       </button>
     )
   }
 
   return (
     <aside
-      className={`relative z-20 flex shrink-0 flex-col border-r border-border bg-sidebar px-4 pt-5 pb-4 backdrop-blur-xl
+      className={`relative z-20 flex shrink-0 flex-col border-r border-border bg-sidebar px-4 pt-5 pb-4
         transition-[width] duration-300 ease-out ${collapsed ? "w-20" : "w-62"}`}
     >
       {/* LOGO */}

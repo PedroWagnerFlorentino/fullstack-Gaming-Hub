@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import Topbar from "./components/Layout/Topbar"
 import Sidebar from "./components/Layout/Sidebar"
 import LibraryPage, { type LibraryView } from "./pages/LibraryPage"
+import FavoritesPage from "./pages/FavoritesPage"
 import Settings from "./pages/Settings"
 import ProfilePage from "./pages/ProfilePage"
 import Toast from "./components/Toast"
@@ -34,6 +35,7 @@ function App() {
 
   const renderPage = () => {
     switch (activePage) {
+      case "favorites": return <FavoritesPage />
       case "settings": return <Settings />
       case "profile": return <ProfilePage onNavigate={navigate} />
       default: return <LibraryPage search={search} view={libraryView} onViewChange={setLibraryView} />
@@ -41,14 +43,7 @@ function App() {
   }
 
   return (
-    <div className="relative flex h-screen overflow-clip bg-linear-to-br from-background-start via-background to-background">
-      {/* luzes de fundo (usam a cor de destaque) */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-48 right-[10%] size-[640px] rounded-full bg-glow blur-[140px]" />
-        <div className="absolute top-1/2 -left-40 size-[520px] rounded-full bg-glow-2 blur-[140px]" />
-        <div className="absolute -right-32 -bottom-48 size-[520px] rounded-full bg-glow blur-[140px]" />
-      </div>
-
+    <div className="relative flex h-screen overflow-clip app-background">
       <Toast />
 
       <Sidebar

@@ -1,4 +1,4 @@
-import type { Game, Emulator, UserProfile, IgdbStatus, EnrichResult } from "../types/Games";
+import type { Game, Emulator, PlaySession, PlayStats, UserProfile, IgdbStatus, EnrichResult } from "../types/Games";
 
 export const API_URL = "http://localhost:8000"
 
@@ -30,6 +30,25 @@ export function enrichGames(): Promise<EnrichResult> {
     return request("/games/enrich", { method: "POST" })
 }
 
+export function patchFavorite(game_id: number, is_favorite: boolean): Promise<{ id: number, is_favorite: boolean }> {
+    return request(`/games/${game_id}/favorite`, { method: "PATCH", body: JSON.stringify({ is_favorite }) })
+}
+
+// ── Tempo de jogo ──
+export function getSessions(game_id: number, limit = 5): Promise<PlaySession[]> {
+    return request(`/games/${game_id}/sessions?limit=${limit}`)
+}
+
+export function getStats(): Promise<PlayStats> {
+    return request("/stats/")
+}
+
+/** Ids dos jogos abertos agora */
+export function getPlaying(): Promise<number[]> {
+    return request("/stats/playing")
+}
+
+// ── Emuladores ──
 export function getEmulators(): Promise<Emulator[]> {
     return request("/emulators/")
 }

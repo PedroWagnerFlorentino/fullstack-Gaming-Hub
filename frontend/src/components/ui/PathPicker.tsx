@@ -59,7 +59,7 @@ function PathPicker({ kind, value, onChange, placeholder, id }: PathPickerProps)
                     </span>
                 )}
             </button>
-            <button type="button" className="btn-ghost shrink-0" onClick={open} disabled={opening}>
+            <button type="button" className="btn-ghost w-48 shrink-0 whitespace-nowrap" onClick={open} disabled={opening}>
                 {opening ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
                 {kind === "folder" ? "Escolher pasta" : "Escolher arquivo"}
             </button>

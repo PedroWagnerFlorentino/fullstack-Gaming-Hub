@@ -22,11 +22,11 @@ function FolderInput() {
     }
 
     return (
-        <div className="flex flex-col gap-3 lg:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row">
             <div className="min-w-0 flex-1">
                 <PathPicker kind="folder" value={folder} onChange={setFolder} placeholder="Clique para escolher a pasta dos seus jogos" />
             </div>
-            <button className="btn-primary shrink-0" onClick={handleScan} disabled={scanning || !folder}>
+            <button className="btn-primary shrink-0 sm:w-40" onClick={handleScan} disabled={scanning || !folder}>
                 {scanning ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}
                 {scanning ? "Escaneando..." : "Escanear"}
             </button>

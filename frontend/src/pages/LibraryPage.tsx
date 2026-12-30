@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo } from "react"
-import { Gamepad2, LayoutGrid, Library as LibraryIcon, Rows3 } from "lucide-react"
+import { Gamepad2, History, LayoutGrid, Library as LibraryIcon, Rows3 } from "lucide-react"
 import HeroSection from "../components/HeroSection"
 import Library from "./Library"
-import type { Game } from "../types/Games"
-import { launchGame } from "../services/gameServices"
 import { useGames } from "../context/GamesContext"
 import { useToast } from "../context/ToastContext"
+import { useGameActions } from "../hooks/useGameActions"
 import GameDetailsModal from "../components/GameDetailModal"
 import { platformInfo, PLATFORM_ORDER } from "../utils/platforms"
 
@@ -22,36 +21,34 @@ interface LibraryPageProps {
 
 function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
 
-    const { clear, showError, showSuccess } = useToast()
+    const { showError } = useToast()
+    const { play } = useGameActions()
     const { allGames, loading, fetchGames } = useGames()
-    const [selectedGame, setSelectedGame] = useState<Game | null>(null)
+    const [selectedId, setSelectedId] = useState<number | null>(null)
 
     const platforms = useMemo(() => {
         const unique = [...new Set(allGames.map(game => game.platform))]
         return unique.sort((a, b) => (PLATFORM_ORDER.indexOf(a) + 1 || 99) - (PLATFORM_ORDER.indexOf(b) + 1 || 99))
     }, [allGames])
 
-    // jogo em destaque: prioriza quem tem banner, depois capa
-    const heroGame = useMemo(
-        () => allGames.find(game => game.banner) ?? allGames.find(game => game.cover) ?? allGames[0] ?? null,
+    // do mais recente para o mais antigo (datas ISO podem ser comparadas como texto)
+    const recentGames = useMemo(
+        () => allGames.filter(game => game.last_played).sort((a, b) => b.last_played!.localeCompare(a.last_played!)).slice(0, 12),
         [allGames]
     )
 
-    const handlePlay = async (game: Game) => {
-        clear()
-        try {
-            await launchGame(game.id)
-            showSuccess(`Iniciando ${game.title}, aguarde...`)
-        }
-        catch (error) {
-            showError(error instanceof Error ? error.message : "Erro ao iniciar o jogo!")
-        }
-    }
+    // jogo em destaque: o último jogado; se nenhum, prioriza quem tem banner, depois capa
+    const heroGame = useMemo(
+        () => recentGames[0] ?? allGames.find(game => game.banner) ?? allGames.find(game => game.cover) ?? allGames[0] ?? null,
+        [allGames, recentGames]
+    )
 
     // Busca os jogos sempre que a página é montada
     useEffect(() => {
         fetchGames().catch(() => showError("Não foi possível carregar os jogos. O backend está rodando?"))
     }, [fetchGames, showError])
+
+    const openDetails = (game: { id: number }) => setSelectedId(game.id)
 
     const filteredGames = allGames.filter(game =>
         game.title.toLowerCase().includes(search.toLowerCase()))
@@ -68,10 +65,10 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                     stats={{
                         games: allGames.length,
                         platforms: platforms.length,
-                        withMetadata: allGames.filter(game => game.cover).length,
+                        playtime: allGames.reduce((total, game) => total + game.playtime_seconds, 0),
                     }}
-                    onPlay={handlePlay}
-                    onDetails={setSelectedGame}
+                    onPlay={play}
+                    onDetails={openDetails}
                 />
             )}
 
@@ -108,7 +105,7 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                     </div>
                 )}
 
-                <div className="ml-auto flex rounded-xl border border-border bg-card p-1 backdrop-blur-md">
+                <div className="ml-auto flex rounded-xl border border-border bg-card p-1">
                     {([["rows", Rows3, "Fileiras"], ["grid", LayoutGrid, "Grade"]] as const).map(([mode, Icon, label]) => (
                         <button
                             key={mode}
@@ -129,6 +126,16 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
             {view.mode === "rows"
                 ? (
                     <>
+                        {!search && (
+                            <Library
+                                title="Jogados recentemente"
+                                icon={<History className="size-6" />}
+                                displayViewMode="rows"
+                                games={recentGames}
+                                loading={false}
+                                onOpenDetails={openDetails}
+                            />
+                        )}
                         <Library
                             title="Todos os jogos"
                             subtitle="Sua coleção completa"
@@ -136,7 +143,7 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                             displayViewMode="rows"
                             games={filteredGames}
                             loading={loading}
-                            onOpenDetails={setSelectedGame}
+                            onOpenDetails={openDetails}
                         />
                         {platforms.length > 1 && platforms.map(platform => (
                             <Library
@@ -145,7 +152,7 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                                 displayViewMode="rows"
                                 games={filteredGames.filter(game => game.platform === platform)}
                                 loading={false}
-                                onOpenDetails={setSelectedGame}
+                                onOpenDetails={openDetails}
                             />
                         ))}
                     </>
@@ -156,18 +163,14 @@ function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
                         displayViewMode="grid"
                         games={gridGames}
                         loading={loading}
-                        onOpenDetails={setSelectedGame}
+                        onOpenDetails={openDetails}
                     />
                 )
             }
 
             <GameDetailsModal
-                game={selectedGame}
-                onClose={() => setSelectedGame(null)}
-                onPlay={(game) => {
-                    handlePlay(game)
-                    setSelectedGame(null)
-                }}
+                game={allGames.find(game => game.id === selectedId) ?? null}
+                onClose={() => setSelectedId(null)}
             />
         </>
     )

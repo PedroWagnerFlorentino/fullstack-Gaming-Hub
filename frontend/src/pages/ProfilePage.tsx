@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
-    Check, Cpu, Gamepad2, KeyRound, Layers, Link2, Loader2, Pencil, RefreshCw, Sparkles, Unplug, X,
+    Check, Clock, Cpu, Gamepad2, KeyRound, Layers, Link2, Loader2, Pencil, RefreshCw, Unplug, X,
 } from "lucide-react"
 import Avatar from "../components/ui/Avatar"
+import GameDetailsModal from "../components/GameDetailModal"
 import ThemePicker from "../components/ThemePicker"
 import { platformInfo } from "../utils/platforms"
+import { formatPlaytime } from "../utils/time"
 import { StatCard } from "../components/StatsRow"
 import { useProfile } from "../context/ProfileContext"
 import { useGames } from "../context/GamesContext"
 import { useToast } from "../context/ToastContext"
-import { deleteIgdbConfig, enrichGames, getEmulators, setIgdbConfig } from "../services/gameServices"
-import type { Emulator } from "../types/Games"
+import { deleteIgdbConfig, enrichGames, getEmulators, getStats, setIgdbConfig } from "../services/gameServices"
+import type { Emulator, PlayStats } from "../types/Games"
 import type { PageId } from "../App"
 
 const errorMessage = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
@@ -22,10 +24,13 @@ interface ProfilePageProps {
 function ProfilePage({ onNavigate }: ProfilePageProps) {
     const { allGames, loading, fetchGames } = useGames()
     const [emulators, setEmulators] = useState<Emulator[]>([])
+    const [stats, setStats] = useState<PlayStats | null>(null)
+    const [selectedId, setSelectedId] = useState<number | null>(null)
 
     useEffect(() => {
         fetchGames().catch(() => { })
         getEmulators().then(setEmulators).catch(() => { })
+        getStats().then(setStats).catch(() => { })
     }, [fetchGames])
 
     const platformStats = useMemo(() => {
@@ -34,8 +39,7 @@ function ProfilePage({ onNavigate }: ProfilePageProps) {
         return [...counts.entries()].sort((a, b) => b[1] - a[1])
     }, [allGames])
 
-    const withMetadata = allGames.filter(g => g.cover).length
-    const metadataPct = allGames.length ? Math.round((withMetadata / allGames.length) * 100) : 0
+    const mostPlayed = stats?.most_played ?? []
     const showcase = allGames.filter(g => g.cover).slice(0, 6)
 
     return (
@@ -47,7 +51,7 @@ function ProfilePage({ onNavigate }: ProfilePageProps) {
                 <StatCard tone="accent" icon={<Gamepad2 className="size-5" />} label="Jogos na biblioteca" value={loading ? "—" : allGames.length} />
                 <StatCard tone="companion" icon={<Layers className="size-5" />} label="Plataformas" value={loading ? "—" : platformStats.length} />
                 <StatCard tone="accent" icon={<Cpu className="size-5" />} label="Emuladores" value={emulators.length} />
-                <StatCard tone="companion" icon={<Sparkles className="size-5" />} label="Com metadados" value={loading ? "—" : `${metadataPct}%`} />
+                <StatCard tone="companion" icon={<Clock className="size-5" />} label="Tempo jogado" value={stats ? formatPlaytime(stats.total_seconds) : "—"} />
             </div>
 
             <Card title="Aparência" className="mt-6">
@@ -55,6 +59,22 @@ function ProfilePage({ onNavigate }: ProfilePageProps) {
             </Card>
 
             <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+                <div className="flex flex-col gap-6">
+                {mostPlayed.length > 0 && (
+                    <Card title="Mais jogados">
+                        <div className="flex flex-col gap-4">
+                            {mostPlayed.map(game => (
+                                <Bar
+                                    key={game.id}
+                                    label={game.title}
+                                    value={formatPlaytime(game.playtime_seconds)}
+                                    percent={(game.playtime_seconds / mostPlayed[0].playtime_seconds) * 100}
+                                />
+                            ))}
+                        </div>
+                    </Card>
+                )}
+
                 {/* PLATAFORMAS */}
                 <Card title="Coleção por plataforma">
                     {platformStats.length === 0 ? (
@@ -65,22 +85,17 @@ function ProfilePage({ onNavigate }: ProfilePageProps) {
                     ) : (
                         <div className="flex flex-col gap-4">
                             {platformStats.map(([platform, count]) => (
-                                <div key={platform}>
-                                    <div className="mb-1.5 flex items-center justify-between text-sm">
-                                        <span className="font-medium text-foreground-soft">{platformInfo(platform).label}</span>
-                                        <span className="text-xs text-muted">{count} {count === 1 ? "jogo" : "jogos"}</span>
-                                    </div>
-                                    <div className="h-2.5 overflow-hidden rounded-full bg-inset">
-                                        <div
-                                            className="h-full rounded-full bg-linear-to-r from-primary to-ring transition-[width] duration-700"
-                                            style={{ width: `${(count / allGames.length) * 100}%` }}
-                                        />
-                                    </div>
-                                </div>
+                                <Bar
+                                    key={platform}
+                                    label={platformInfo(platform).label}
+                                    value={`${count} ${count === 1 ? "jogo" : "jogos"}`}
+                                    percent={(count / allGames.length) * 100}
+                                />
                             ))}
                         </div>
                     )}
                 </Card>
+                </div>
 
                 {/* IGDB */}
                 <IgdbCard />
@@ -91,16 +106,35 @@ function ProfilePage({ onNavigate }: ProfilePageProps) {
                 <Card title="Vitrine" className="mt-6">
                     <div className="grid grid-cols-3 gap-4 sm:grid-cols-6">
                         {showcase.map(game => (
-                            <div key={game.id} className="group">
+                            <button key={game.id} onClick={() => setSelectedId(game.id)} aria-label={`Ver detalhes de ${game.title}`} className="group text-left">
                                 <div className="aspect-[3/4] overflow-hidden rounded-xl ring-1 ring-border transition group-hover:ring-2 group-hover:ring-ring">
                                     <img src={game.cover!} alt={game.title} className="size-full object-cover transition duration-500 group-hover:scale-105" />
                                 </div>
                                 <p className="mt-2 line-clamp-1 text-xs text-foreground-soft group-hover:text-foreground">{game.title}</p>
-                            </div>
+                            </button>
                         ))}
                     </div>
                 </Card>
             )}
+
+            <GameDetailsModal
+                game={allGames.find(game => game.id === selectedId) ?? null}
+                onClose={() => setSelectedId(null)}
+            />
+        </div>
+    )
+}
+
+function Bar({ label, value, percent }: { label: string, value: string, percent: number }) {
+    return (
+        <div>
+            <div className="mb-1.5 flex items-center justify-between gap-4 text-sm">
+                <span className="truncate font-medium text-foreground-soft">{label}</span>
+                <span className="shrink-0 text-xs text-muted">{value}</span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-inset">
+                <div className="h-full rounded-full bg-linear-to-r from-primary to-ring" style={{ width: `${percent}%` }} />
+            </div>
         </div>
     )
 }
@@ -264,8 +298,9 @@ function IgdbCard() {
         try {
             const result = await enrichGames()
             await fetchGames()
-            if (result.total === 0) showSuccess("Todos os jogos já têm metadados!")
+            if (result.total === 0) showSuccess(connected ? "Sua biblioteca ainda está vazia." : "Todos os jogos já têm capa!")
             else showSuccess(`${result.updated} de ${result.total} jogo(s) atualizados.` +
+                (result.not_found ? `\n${result.not_found} não encontrado(s).` : "") +
                 (result.stopped_early ? "\nO IGDB parou de responder, tente de novo mais tarde." : ""))
         } catch (error) {
             showError(errorMessage(error, "Erro ao atualizar os metadados."))
@@ -280,13 +315,14 @@ function IgdbCard() {
             action={
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
                     ${connected ? "bg-success-soft text-success" : "bg-hover text-muted"}`}>
-                    <span className={`size-1.5 rounded-full ${connected ? "animate-pulse bg-success" : "bg-muted"}`} />
+                    <span className={`size-1.5 rounded-full ${connected ? "bg-success" : "bg-muted"}`} />
                     {connected ? "Conectado" : "Desconectado"}
                 </span>
             }
         >
             <p className="text-sm leading-relaxed text-muted">
-                O IGDB fornece capas, gêneros, sinopses e trailers dos seus jogos. Use as credenciais de um app criado no
+                Opcional. As capas funcionam sem conta; o IGDB adiciona gêneros, sinopses, trailers e as capas de Nintendo Switch.
+                Use as credenciais de um app criado no
                 {" "}<a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noreferrer" className="text-accent hover:underline">Twitch Developers</a>.
             </p>
 
@@ -323,6 +359,13 @@ function IgdbCard() {
                         )}
                     </div>
                 </div>
+            )}
+
+            {!connected && igdb && (
+                <button className="btn-ghost mt-4 w-full" onClick={enrich} disabled={busy !== null}>
+                    {busy === "enrich" ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                    {busy === "enrich" ? "Buscando capas..." : "Buscar capas que faltam"}
+                </button>
             )}
 
             {(!connected || showForm) && (

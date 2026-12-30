@@ -81,9 +81,7 @@ function Library({ games, displayViewMode, title, subtitle, icon, loading, onOpe
           {games.map(game => (
             <GameCard
               key={game.id}
-              title={game.title}
-              cover={game.cover}
-              platform={game.platform}
+              game={game}
               variant={isRows ? "row" : "grid"}
               onOpenDetails={() => open(game)}
             />

@@ -332,9 +332,18 @@
 }
 
 @layer components {
-  /* Superfície padrão de card (vidro com a cor do tema) */
+  /* Fundo do app com as luzes do tema. São degradês: pesam muito menos na placa de vídeo que blur() */
+  .app-background {
+    background:
+      radial-gradient(circle 640px at 82% 4%, var(--glow), transparent),
+      radial-gradient(circle 560px at 4% 78%, var(--glow-2), transparent),
+      radial-gradient(circle 560px at 96% 100%, var(--glow), transparent),
+      linear-gradient(to bottom right, var(--background-start), var(--background) 50%);
+  }
+
+  /* Superfície padrão de card */
   .surface {
-    @apply rounded-2xl border border-border bg-card shadow-lg shadow-shade/10 backdrop-blur-md;
+    @apply rounded-2xl border border-border bg-card shadow-lg shadow-shade/10;
   }
 
   .input {
@@ -359,7 +368,37 @@
   /* Botão secundário em cima da arte de um jogo */
   .btn-art {
     @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-art-chip px-5 text-sm font-medium
-      text-art-foreground backdrop-blur transition hover:brightness-150 active:scale-[0.98];
+      text-art-foreground transition hover:brightness-150 active:scale-[0.98];
+  }
+
+  /* Arte que se mistura ao fundo: some à esquerda e suaviza em cima e embaixo */
+  .art-fade {
+    mask-image:
+      linear-gradient(to right, transparent 1%, black 50%),
+      linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+    mask-composite: intersect;
+    mask-repeat: no-repeat;
+    clip-path: inset(0 0 0 2px); /* a borda já é transparente; tira a linha fina que sobra nela */
+  }
+
+  /* Capa solta no meio do desfoque: some dos quatro lados */
+  .art-fade-cover {
+    mask-image:
+      linear-gradient(to right, transparent 5%, black 45%, black 70%, transparent),
+      linear-gradient(to bottom, transparent, black 25%, black 80%, transparent);
+    mask-composite: intersect;
+    mask-repeat: no-repeat;
+    clip-path: inset(0 0 0 2px); /* a borda já é transparente; tira a linha fina que sobra nela */
+  }
+
+  /* Arte no canto superior direito: some à esquerda e embaixo */
+  .art-fade-corner {
+    mask-image:
+      linear-gradient(to right, transparent 1%, black 60%),
+      linear-gradient(to bottom, black 35%, transparent);
+    mask-composite: intersect;
+    mask-repeat: no-repeat;
+    clip-path: inset(0 0 0 2px); /* a borda já é transparente; tira a linha fina que sobra nela */
   }
 
   .label {

@@ -71,12 +71,12 @@ function EmulatorManager() {
     return (
         <div>
             <form
-                className="grid gap-4 xl:grid-cols-[200px_1fr_auto] xl:items-end"
+                className="flex flex-col gap-4"
                 onSubmit={(e) => { e.preventDefault(); registrarEmulador() }}
             >
                 <div className="flex flex-col gap-2">
                     <label className="label" htmlFor="emulator-platform">Plataforma</label>
-                    <div className="relative">
+                    <div className="relative max-w-xs">
                         <select
                             id="emulator-platform"
                             className="input appearance-none pr-10"
@@ -92,19 +92,22 @@ function EmulatorManager() {
 
                 <div className="flex flex-col gap-2">
                     <label className="label" htmlFor="emulator-path">Executável</label>
-                    <PathPicker
-                        id="emulator-path"
-                        kind="executable"
-                        value={path}
-                        onChange={setPath}
-                        placeholder="Clique para escolher o .exe do emulador"
-                    />
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                        <div className="min-w-0 flex-1">
+                            <PathPicker
+                                id="emulator-path"
+                                kind="executable"
+                                value={path}
+                                onChange={setPath}
+                                placeholder="Clique para escolher o .exe do emulador"
+                            />
+                        </div>
+                        <button type="submit" className="btn-primary shrink-0 sm:w-40" disabled={saving || !platform || !path}>
+                            {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                            Registrar
+                        </button>
+                    </div>
                 </div>
-
-                <button type="submit" className="btn-primary" disabled={saving || !platform || !path}>
-                    {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                    Registrar
-                </button>
             </form>
 
             <div className="mt-5 flex flex-col gap-2 border-t border-border pt-5">

@@ -9,6 +9,24 @@ export interface Game {
     trailer_video_id?: string | null;
     banner?: string | null;
     rom_path: string;
+    is_favorite: boolean;
+    is_playing: boolean;
+    playtime_seconds: number;
+    last_played: string | null; // data ISO em UTC
+}
+
+export interface PlaySession {
+    id: number;
+    started_at: string;
+    ended_at: string;
+    duration_seconds: number;
+}
+
+export interface PlayStats {
+    total_seconds: number;
+    sessions: number;
+    games_played: number;
+    most_played: Pick<Game, "id" | "title" | "platform" | "cover" | "playtime_seconds">[];
 }
 
 export interface Emulator {
