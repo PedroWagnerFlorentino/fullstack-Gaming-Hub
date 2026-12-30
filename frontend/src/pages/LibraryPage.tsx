@@ -1,145 +1,166 @@
-import "./LibraryPage.css"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
+import { Gamepad2, LayoutGrid, Library as LibraryIcon, Rows3 } from "lucide-react"
 import HeroSection from "../components/HeroSection"
-import StatRow from "../components/StatsRow"
 import Library from "./Library"
 import type { Game } from "../types/Games"
 import { launchGame } from "../services/gameServices"
 import { useGames } from "../context/GamesContext"
 import { useToast } from "../context/ToastContext"
-import "../components/GameDetailModal"
 import GameDetailsModal from "../components/GameDetailModal"
+import { platformInfo, PLATFORM_ORDER } from "../utils/platforms"
 
-
-// Seções de plataforma — adiciona novas aqui quando quiser
-const PLATFORMS = [
-    { section: "all", title: "Jogados Recentemente" },
-    { section: "Nintendo Switch", title: "Nintendo Switch" },
-    { section: "PlayStation2", title: "PlayStation 2" },
-    { section: "N64", title: "Nintendo 64" },
-    { section: "SNES", title: "Super Nintendo" },
-    { section: "GBA", title: "Game Boy Advance" },
-    { section: "Nintendo 3DS", title: "Nintendo 3DS" },
-    { section: "Nintendo DS", title: "Nintendo DS" },
-]
+export interface LibraryView {
+    mode: "rows" | "grid"
+    platform: string // "all" ou o nome da plataforma
+}
 
 interface LibraryPageProps {
     search: string
+    view: LibraryView
+    onViewChange: (view: LibraryView) => void
 }
 
-function LibraryPage({ search }: LibraryPageProps) {
+function LibraryPage({ search, view, onViewChange }: LibraryPageProps) {
 
     const { clear, showError, showSuccess } = useToast()
     const { allGames, loading, fetchGames } = useGames()
-
-    const [heroGame, setHeroGame] = useState<Game | null>(null)
-    const [displayViewMode, setDisplayMode] = useState("rows")
-    const [gridFilter, setFilter] = useState("all")
-    const totalPlatforms = new Set(allGames.map(game => game.platform)).size
     const [selectedGame, setSelectedGame] = useState<Game | null>(null)
+
+    const platforms = useMemo(() => {
+        const unique = [...new Set(allGames.map(game => game.platform))]
+        return unique.sort((a, b) => (PLATFORM_ORDER.indexOf(a) + 1 || 99) - (PLATFORM_ORDER.indexOf(b) + 1 || 99))
+    }, [allGames])
+
+    // jogo em destaque: prioriza quem tem banner, depois capa
+    const heroGame = useMemo(
+        () => allGames.find(game => game.banner) ?? allGames.find(game => game.cover) ?? allGames[0] ?? null,
+        [allGames]
+    )
 
     const handlePlay = async (game: Game) => {
         clear()
         try {
-            const response = await launchGame(game.id)
-            if (!response.ok) {
-                const erro = await response.json().catch(() => null) 
-                showError(erro?.detail ?? "Erro ao iniciar o jogo!")
-            } else {
-                showSuccess("Jogo iniciando aguarde")
-            }
+            await launchGame(game.id)
+            showSuccess(`Iniciando ${game.title}, aguarde...`)
         }
         catch (error) {
-            showError(`Erro ao iniciar o jogo! Erro detalhado: ${error}`)
+            showError(error instanceof Error ? error.message : "Erro ao iniciar o jogo!")
         }
     }
 
-    // Disparar o fetch sempre que a página é montada
+    // Busca os jogos sempre que a página é montada
     useEffect(() => {
-        clear()
-        try {
-            fetchGames()
-        }
-        catch (error) {
-            showError(`Erro ao buscar os jogos! Erro detalhado: ${error}`)
-        }
-    }, [])
-
-    useEffect(() => {
-        if (!heroGame && allGames.length > 0) {
-            setHeroGame(allGames[0])
-        }
-    }, [allGames])
-
-
+        fetchGames().catch(() => showError("Não foi possível carregar os jogos. O backend está rodando?"))
+    }, [fetchGames, showError])
 
     const filteredGames = allGames.filter(game =>
         game.title.toLowerCase().includes(search.toLowerCase()))
 
-    const activePlatforms = ["all", ...new Set(allGames.map(game => game.platform))]
+    const gridGames = view.platform === "all" ? filteredGames : filteredGames.filter(game => game.platform === view.platform)
+    const showHero = !search && view.platform === "all"
 
     return (
         <>
-            <HeroSection
-                game={heroGame}
-                onPlay={handlePlay}
-            />
+            {showHero && (
+                <HeroSection
+                    game={heroGame}
+                    loading={loading}
+                    stats={{
+                        games: allGames.length,
+                        platforms: platforms.length,
+                        withMetadata: allGames.filter(game => game.cover).length,
+                    }}
+                    onPlay={handlePlay}
+                    onDetails={setSelectedGame}
+                />
+            )}
 
-            <StatRow
-                totalGames={allGames.length}
-                totalPlatforms={totalPlatforms}
-            />
+            {/* BARRA DE VISUALIZAÇÃO / FILTROS */}
+            <div className={`flex flex-wrap items-center gap-3 px-6 ${showHero ? "mt-8" : "mt-2"}`}>
+                {search && (
+                    <h1 className="mr-auto font-display text-3xl font-bold text-white">
+                        Resultados para <span className="text-accent-300">"{search}"</span>
+                    </h1>
+                )}
+                {!search && view.platform !== "all" && (
+                    <h1 className="mr-auto flex items-center gap-3 font-display text-3xl font-bold text-white">
+                        <span className={`grid size-9 place-items-center rounded-xl ${platformInfo(view.platform).color}`}>
+                            <Gamepad2 className="size-5" />
+                        </span>
+                        {platformInfo(view.platform).label}
+                    </h1>
+                )}
 
-            <div className="view-mode-selector">
-                <button
-                    className={displayViewMode === "grid" ? "active" : ""}
-                    onClick={() => setDisplayMode("grid")}
-                >GRID
-                </button>
-                <button
-                    className={displayViewMode === "rows" ? "active" : ""}
-                    onClick={() => setDisplayMode("rows")}
-                >ROWS
-                </button>
-            </div>
+                {view.mode === "grid" && !search && (
+                    <div className="flex flex-wrap gap-2">
+                        {["all", ...platforms].map((platform) => (
+                            <button
+                                key={platform}
+                                onClick={() => onViewChange({ ...view, platform })}
+                                className={`h-9 rounded-full border px-4 text-xs font-medium transition
+                                    ${view.platform === platform
+                                        ? "border-accent-400/60 bg-accent-500/25 text-white"
+                                        : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"}`}
+                            >
+                                {platform === "all" ? "Todas" : platformInfo(platform).label}
+                            </button>
+                        ))}
+                    </div>
+                )}
 
-            {displayViewMode === "grid" && (
-                <div className="filter-grid">
-                    {activePlatforms.map((platform) => (
+                <div className="ml-auto flex rounded-xl border border-white/10 bg-base-800/50 p-1 backdrop-blur-md">
+                    {([["rows", Rows3, "Fileiras"], ["grid", LayoutGrid, "Grade"]] as const).map(([mode, Icon, label]) => (
                         <button
-                            className={`filter-grid-buttons ${gridFilter === platform ? "active" : ""}`}
-                            onClick={() => { setFilter(platform) }}
-                        >{platform}</button>
-
+                            key={mode}
+                            onClick={() => onViewChange({ mode, platform: mode === "rows" ? "all" : view.platform })}
+                            className={`flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium transition
+                                ${view.mode === mode ? "bg-accent-500 text-white shadow-md shadow-accent-500/30" : "text-slate-300 hover:text-white"}`}
+                        >
+                            <Icon className="size-4" /> {label}
+                        </button>
                     ))}
                 </div>
-            )
-            }
-            {displayViewMode === "rows"
-                ? (
+            </div>
 
-                    PLATFORMS.map(({ section, title }) => (
+            {!loading && search && filteredGames.length === 0 && (
+                <p className="mt-16 text-center text-slate-400">Nenhum jogo encontrado para essa busca.</p>
+            )}
+
+            {view.mode === "rows"
+                ? (
+                    <>
                         <Library
-                            key={section}
-                            title={title}
-                            displayViewMode={displayViewMode}
-                            games={section === "all" ? filteredGames : filteredGames.filter(game => game.platform === section)}
+                            title="Todos os jogos"
+                            subtitle="Sua coleção completa"
+                            icon={<LibraryIcon className="size-6" />}
+                            displayViewMode="rows"
+                            games={filteredGames}
                             loading={loading}
                             onOpenDetails={setSelectedGame}
-                        />))
-
+                        />
+                        {platforms.length > 1 && platforms.map(platform => (
+                            <Library
+                                key={platform}
+                                title={platformInfo(platform).label}
+                                displayViewMode="rows"
+                                games={filteredGames.filter(game => game.platform === platform)}
+                                loading={false}
+                                onOpenDetails={setSelectedGame}
+                            />
+                        ))}
+                    </>
                 )
                 : (
                     <Library
-                        key={"all"}
-                        title={"Todos os jogos"}
-                        displayViewMode={displayViewMode}
-                        games={gridFilter === "all" ? filteredGames : filteredGames.filter(game => game.platform === gridFilter)}
+                        title={view.platform === "all" ? "Todos os jogos" : platformInfo(view.platform).label}
+                        displayViewMode="grid"
+                        games={gridGames}
                         loading={loading}
                         onOpenDetails={setSelectedGame}
                     />
                 )
             }
+
             <GameDetailsModal
                 game={selectedGame}
                 onClose={() => setSelectedGame(null)}

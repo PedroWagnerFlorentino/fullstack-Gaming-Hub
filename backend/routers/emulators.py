@@ -34,18 +34,27 @@ def launch_game(paths: LaunchPath):
         )
     
     try:
-        subprocess.Popen([paths.emulator_path, paths.rom_path])
-        pass
-
+        # cwd = pasta do emulador: muitos emuladores procuram BIOS/configs relativos ao executável
+        subprocess.Popen(
+            [paths.emulator_path, paths.rom_path],
+            cwd=os.path.dirname(paths.emulator_path) or None,
+        )
     except FileNotFoundError:
-        return {"message": "Emulador ou ROM não encontrado. Revise os caminhos."}
+        raise HTTPException(status_code=404, detail="Emulador ou ROM não encontrado. Revise os caminhos.")
     except OSError as e:
-        return {"message": f"Ocorreu um erro ao executar: {e}"}
-    
-    return {"message": "Jogo executado com sucesso aguarde a execussão."}
+        raise HTTPException(status_code=500, detail=f"Ocorreu um erro ao executar: {e}")
+
+    return {"message": "Jogo executado com sucesso, aguarde a execução."}
 
 @emulators_router.post("/register-emulators")
 def register_emulator(paths: EmulatorRegister):
+    emulator_path = paths.emulator_path.strip().strip('"')
+    if not paths.platform.strip():
+        raise HTTPException(status_code=400, detail="Informe a plataforma do emulador.")
+    if not os.path.isfile(emulator_path):
+        raise HTTPException(status_code=404, detail="Executável do emulador não encontrado.")
+    paths.emulator_path = emulator_path
+
     conn = get_db()
     cur = conn.cursor()
 
@@ -88,14 +97,16 @@ def emulator_delete(id: int):
     try:
         cur.execute("DELETE FROM gaming_hub_emulators WHERE id = ?", (id,))
         conn.commit()
-        message = {"message": "Emulador deletado com sucesso!"}
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Emulador não encontrado.")
     except sqlite3.Error as e:
-        message = {"message": f"Erro ao deletar o emulador {e}"}
-    conn.close()
-    return message
+        raise HTTPException(status_code=500, detail=f"Erro ao deletar o emulador: {e}")
+    finally:
+        conn.close()
+    return {"message": "Emulador deletado com sucesso!"}
 
 @emulators_router.post("/launch/{game_id}")
-def lauch_requisition(game_id :int):
+def launch_requisition(game_id :int):
     conn = get_db()
     cur = conn.cursor()
 
@@ -112,7 +123,7 @@ def lauch_requisition(game_id :int):
         emulator_row = cur.fetchone()
 
         if emulator_row is None:
-            raise HTTPException(status_code=404, detail="Emulador não encontrado")
+            raise HTTPException(status_code=404, detail=f"Nenhum emulador cadastrado para {game_platform}. Cadastre em Configurações.")
         
         emulator_path = emulator_row[0]
 

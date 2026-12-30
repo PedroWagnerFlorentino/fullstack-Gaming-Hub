@@ -1,9 +1,11 @@
 import { useGames } from "../context/GamesContext";
 import { useState } from "react"
+import { Loader2, ScanSearch } from "lucide-react";
 import { useToast } from "../context/ToastContext";
+import PathPicker from "./ui/PathPicker";
 
 function FolderInput() {
-    const [input, setInput] = useState("")
+    const [folder, setFolder] = useState("")
     const { scanning, scanFolders } = useGames()
 
     const { clear, showError, showSuccess } = useToast()
@@ -11,28 +13,23 @@ function FolderInput() {
     const handleScan = async () => {
         clear()
         try {
-            const { count } = await scanFolders([input])
-            showSuccess(`${count} Jogo(s) encontrados`)
-            setInput("")
+            const { count } = await scanFolders([folder])
+            showSuccess(count === 0 ? "Nenhum jogo novo encontrado nessa pasta." : `${count} jogo(s) adicionados à biblioteca!`)
+            setFolder("")
         } catch (error) {
-            showError(`Erro ao buscar os jogos!\nErro detalhado: ${error}`)
+            showError(error instanceof Error ? error.message : "Erro ao buscar os jogos!")
         }
     }
 
     return (
-        <div>
-            <input
-                type="text"
-                value={input}
-                placeholder="Informe o caminho dos jogos aqui..."
-                onChange={(event) => {
-                    setInput(event.target.value);
-                }}
-            />
-            <button
-                disabled={scanning || !input.trim()}
-                onClick={handleScan}
-            >Enviar pasta</button>
+        <div className="flex flex-col gap-3 lg:flex-row">
+            <div className="min-w-0 flex-1">
+                <PathPicker kind="folder" value={folder} onChange={setFolder} placeholder="Clique para escolher a pasta dos seus jogos" />
+            </div>
+            <button className="btn-primary shrink-0" onClick={handleScan} disabled={scanning || !folder}>
+                {scanning ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}
+                {scanning ? "Escaneando..." : "Escanear"}
+            </button>
         </div>
     )
 }

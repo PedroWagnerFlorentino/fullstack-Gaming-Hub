@@ -3,6 +3,7 @@ import uvicorn
 from routers.games import games_router
 from routers.emulators import emulators_router
 from routers.profile import profile_routers
+from routers.system import system_router
 from fastapi.middleware.cors import CORSMiddleware
 from services.database import get_db, init_db_games, init_db_emulators, init_db_profile_settings
 from contextlib import asynccontextmanager
@@ -23,7 +24,14 @@ app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    # Vite (dev) + origens usadas pelo app desktop (Electron/Tauri)
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "app://.",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -32,6 +40,7 @@ app.add_middleware(
 app.include_router(games_router, prefix="/games", tags=["Games"])
 app.include_router(emulators_router, prefix="/emulators", tags=["Emulators"])
 app.include_router(profile_routers, prefix="/profile", tags=["Profile"])
+app.include_router(system_router, prefix="/system", tags=["System"])
 @app.get("/")
 def read_root():
     return {"status": "online", "message": "API rodando normalmente"}

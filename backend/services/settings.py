@@ -1,6 +1,8 @@
 import os
+from dotenv import load_dotenv
 from services.database import get_db
-
+load_dotenv()
+    
 
 def set_settings(key: str, value: str):
     """Função para setar as configurações do IGDB"""
@@ -57,14 +59,15 @@ def delete_settings(key: str):
         conn.close()
 
 
-def get_config(key: str, env_var):
+def get_config(key: str, env_var: str) -> tuple[str | None, str | None]:
     """Função para pegar as configurações do IGDB"""
-    if get_settings(key):
-        return get_settings(key), "database"
-    elif os.getenv(env_var):
-        return os.getenv(env_var), "env"
-    else:
-        return None, None
+    value = get_settings(key)
+    if value:
+        return value, "database"
+    env_value = os.getenv(env_var)
+    if env_value:
+        return env_value, "env"
+    return None, None
 
 
 

@@ -1,30 +1,20 @@
-import "./componentsStyle/StatsRow.css"
+import type { ReactNode } from "react"
 
-interface StatRowProps {
-    totalGames?: number
-    totalPlatforms?: number
+const TONES = {
+    accent: "bg-accent-500/20 text-accent-300",
+    cyan: "bg-glow-500/20 text-glow-400",
+    pink: "bg-pink-500/20 text-pink-300",
+    amber: "bg-amber-500/20 text-amber-300",
 }
 
-function StatRow({ totalGames, totalPlatforms }: StatRowProps) {
-
-    const isLoading = totalGames === undefined && totalPlatforms === undefined
-
+export function StatCard({ icon, label, value, tone }: { icon: ReactNode, label: string, value: ReactNode, tone: keyof typeof TONES }) {
     return (
-        <div className="stats-row">
-            <div className="stats-row__card">
-                <span className="stats-row__value">
-                    {isLoading ? "—" : totalGames}
-                </span>
-                <span className="stats-row__label">Jogos</span>
-            </div>
-            <div className="stats-row__card">
-                <span className="stats-row__value">
-                    {isLoading ? "—" : totalPlatforms}
-                </span>
-                <span className="stats-row__label">Plataformas</span>
+        <div className="surface flex items-center gap-4 p-4 transition hover:border-white/20">
+            <div className={`grid size-11 place-items-center rounded-xl ${TONES[tone]}`}>{icon}</div>
+            <div>
+                <p className="font-display text-2xl leading-none font-bold text-white">{value ?? "—"}</p>
+                <p className="mt-1 text-xs text-slate-300">{label}</p>
             </div>
         </div>
     )
 }
-
-export default StatRow

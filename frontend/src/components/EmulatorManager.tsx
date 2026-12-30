@@ -1,140 +1,136 @@
 import type { Emulator } from "../types/Games"
 import { useState, useEffect } from "react"
+import { Cpu, Loader2, Plus, Trash2 } from "lucide-react"
 import { getEmulators, postEmulator, deleteEmulator } from "../services/gameServices"
+import PathPicker from "./ui/PathPicker"
 import { useToast } from "../context/ToastContext";
-import "./componentsStyle/EmulatorManager.css"
+
+const PLATFORM_OPTIONS = [
+    { value: "PlayStation2", label: "PlayStation 2" },
+    { value: "Nintendo Switch", label: "Nintendo Switch" },
+    { value: "Nintendo 3DS", label: "Nintendo 3DS" },
+    { value: "Nintendo DS", label: "Nintendo DS" },
+]
+
+const errorMessage = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
 
 function EmulatorManager() {
 
     const { clear, showError, showSuccess } = useToast()
 
     const [emulators, setEmulators] = useState<Emulator[]>([])
-    const [input, setInput] = useState("")
+    const [path, setPath] = useState("")
     const [platform, setPlatform] = useState("")
-    const [executablePath, setExecutablePath] = useState("")
-    const [loading, setLoading] = useState(false)
+    const [saving, setSaving] = useState(false)
 
     const buscarEmuladores = async () => {
-        clear()
         try {
-            setLoading(true)
-            const dadosJson = await getEmulators()
-            setEmulators(dadosJson)
+            setEmulators(await getEmulators())
         }
         catch (error) {
-            showError(`Houve um erro ao buscar os emuladores! Erro detalhado: ${error}`)
+            showError(errorMessage(error, "Houve um erro ao buscar os emuladores!"))
+        }
+    }
+
+    const registrarEmulador = async () => {
+        clear()
+        setSaving(true)
+        try {
+            await postEmulator(platform, path)
+            await buscarEmuladores()
+            showSuccess(`Emulador cadastrado para ${platform}`)
+            setPlatform("")
+            setPath("")
+        }
+        catch (error) {
+            showError(errorMessage(error, "Houve um erro ao registrar o emulador!"))
         }
         finally {
-            setLoading(false)
+            setSaving(false)
         }
     }
 
     const deletarEmulador = async (id: number) => {
+        clear()
         try {
-            const response = await deleteEmulator(id)
-            if (!response.ok) {
-                const erro = await response.json().catch(() => null)
-                showError(erro?.detail ?? "Erro ao deletar emulador")
-                return
-            }
+            await deleteEmulator(id)
             await buscarEmuladores()
-            showSuccess("Emulador deletado com sucesso!")
+            showSuccess("Emulador removido com sucesso!")
         }
         catch (error) {
-            showError(`Erro ao deletar o emulador. Erro detalhado ${error}`)
+            showError(errorMessage(error, "Erro ao deletar o emulador."))
         }
-
     }
 
     useEffect(() => {
-        buscarEmuladores()
-    }, [])
-
-    useEffect(() => {
-        if (!loading || !executablePath || !platform) return
-        const registrarEmulador = async () => {
-            clear()
-            try {
-                await postEmulator(platform, executablePath)
-                await buscarEmuladores()
-                showSuccess(`Emulador cadastrado com sucesso para a plataforma ${platform}`)
-                setPlatform("")
-                setInput("")
-            }
-            catch (error) {
-                showError(`Houve um erro ao registrar o emulador! Erro detalhado: ${error}`)
-            }
-            finally {
-                setExecutablePath("")
-                setLoading(false)
-            }
-        }
-        registrarEmulador()
-    }, [loading])
+        getEmulators()
+            .then(setEmulators)
+            .catch(() => showError("Não foi possível carregar os emuladores. O backend está rodando?"))
+    }, [showError])
 
     return (
-        <div className="emulator-manager">
-            <section className="emulator-manager__form">
-                <div className="emulator-manager__field">
-                    <label className="emulator-manager__label" htmlFor="emulator-platform">Plataforma</label>
+        <div>
+            <form
+                className="grid gap-4 xl:grid-cols-[200px_1fr_auto] xl:items-end"
+                onSubmit={(e) => { e.preventDefault(); registrarEmulador() }}
+            >
+                <div className="flex flex-col gap-2">
+                    <label className="label" htmlFor="emulator-platform">Plataforma</label>
                     <select
                         id="emulator-platform"
-                        className="emulator-manager__select"
+                        className="input appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 fill=%22none%22 stroke=%22%2394a3b8%22 stroke-width=%222%22 viewBox=%220 0 24 24%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_14px_center] bg-no-repeat pr-10"
                         value={platform}
-                        onChange={(event) => setPlatform(event.target.value)}>
-
-                        <option value="" disabled>Selecione uma plataforma</option>
-                        <option value="PlayStation2">Play Station 2</option>
-                        <option value="Nintendo Switch">Nintendo Switch</option>
-                        <option value="Nintendo 3DS">Nintendo 3DS</option>
-                        <option value="Nintendo DS">Nintendo DS</option>
+                        onChange={(event) => setPlatform(event.target.value)}
+                    >
+                        <option value="" disabled>Selecione...</option>
+                        {PLATFORM_OPTIONS.map(p => <option key={p.value} value={p.value} className="bg-base-800">{p.label}</option>)}
                     </select>
                 </div>
 
-                <div className="emulator-manager__field">
-                    <label className="emulator-manager__label" htmlFor="emulator-path">Executável</label>
-                    <input
+                <div className="flex flex-col gap-2">
+                    <label className="label" htmlFor="emulator-path">Executável</label>
+                    <PathPicker
                         id="emulator-path"
-                        className="emulator-manager__input"
-                        type="text"
-                        value={input ?? ""}
-                        placeholder="Informe o caminho do emulador"
-                        onChange={(event) => {
-                            setInput(event.target.value);
-                        }}
+                        kind="executable"
+                        value={path}
+                        onChange={setPath}
+                        placeholder="Clique para escolher o .exe do emulador"
                     />
                 </div>
 
-                <button
-                    className="emulator-manager__submit"
-                    onClick={() => {
-                        setExecutablePath(input)
-                        setLoading(true)
-                    }}
-                    disabled={loading || !platform || !input.trim()}
-                >Registrar Emulador</button>
+                <button type="submit" className="btn-primary" disabled={saving || !platform || !path}>
+                    {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                    Registrar
+                </button>
+            </form>
 
-            </section>
-            <section className="emulator-manager__list">
+            <div className="mt-5 flex flex-col gap-2 border-t border-white/10 pt-5">
                 {emulators.length === 0 && (
-                    <p className="emulator-manager__empty">Nenhum emulador cadastrado ainda.</p>
+                    <p className="py-4 text-center text-sm text-slate-400">Nenhum emulador cadastrado ainda.</p>
                 )}
                 {emulators.map(({ id, platform, emulator_path }) => (
-                    <div className="emulator-manager__item" key={platform}>
-                        <span className="emulator-manager__platform">{platform}</span>
-                        <span className="emulator-manager__badge">{emulator_path}</span>
-                        <button className="emulator-manager__delete" onClick={
-                            async () => { deletarEmulador(id) }
-                        }>
-                            <span>🗑️</span>
+                    <div key={id} className="group flex items-center gap-4 rounded-xl border border-white/10 bg-base-950/35 px-4 py-3 transition hover:border-white/20">
+                        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-500/20 text-accent-300">
+                            <Cpu className="size-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-white">
+                                {PLATFORM_OPTIONS.find(p => p.value === platform)?.label ?? platform}
+                            </p>
+                            <p className="truncate text-xs text-slate-400" title={emulator_path}>{emulator_path}</p>
+                        </div>
+                        <button
+                            onClick={() => deletarEmulador(id)}
+                            aria-label={`Remover emulador de ${platform}`}
+                            className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                        >
+                            <Trash2 className="size-4" />
                         </button>
                     </div>
                 ))}
-            </section>
-        </div >
+            </div>
+        </div>
     )
-
-
 }
 
 export default EmulatorManager

@@ -1,8 +1,12 @@
+import os
 import sqlite3
+
+# Caminho absoluto: o banco é sempre o mesmo, independente da pasta de onde o servidor é iniciado
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gaming_hub.db")
 
 def get_db():
     """Função para criar o database e a conecção"""
-    conn = sqlite3.connect("gaming_hub.db")
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row #Para que o cursor retorne dicionários ao invés de tuplas
     return conn
 
@@ -19,10 +23,16 @@ def init_db_games(conn):
             cover_url VARCHAR(500),
             genre VARCHAR(500),
             summary TEXT,
-            trailer_video_id TEXT
+            trailer_video_id TEXT,
+            banner_url VARCHAR(500)
         );
         """
     )
+
+    # migração: bancos criados antes da coluna banner_url existir
+    columns = {row["name"] for row in cur.execute("PRAGMA table_info(gaming_hub_games)")}
+    if "banner_url" not in columns:
+        cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN banner_url VARCHAR(500)")
 
     conn.commit()
     

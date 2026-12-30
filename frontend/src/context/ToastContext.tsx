@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 export type Feedback = { type: "success" | "error"; message: string } | null
 
 interface ToastProps {
@@ -13,9 +13,9 @@ const ToastContext = createContext<ToastProps | undefined>(undefined)
 export function ToastProvider({ children, duration = 4000 }: { children: ReactNode; duration?: number }) {
     const [feedback, setFeedback] = useState<Feedback>(null)
 
-    const showSuccess = (message: string) => setFeedback({ type: "success", message })
-    const showError = (message: string) => setFeedback({ type: "error", message })
-    const clear = () => setFeedback(null)
+    const showSuccess = useCallback((message: string) => setFeedback({ type: "success", message }), [])
+    const showError = useCallback((message: string) => setFeedback({ type: "error", message }), [])
+    const clear = useCallback(() => setFeedback(null), [])
 
     useEffect(() => {
         if (!feedback) return
