@@ -3,7 +3,8 @@ import { ChevronDown, Moon, Settings, Sun, User, Wifi, WifiOff } from "lucide-re
 import Avatar from "../ui/Avatar"
 import { useProfile } from "../../context/ProfileContext"
 import { useToast } from "../../context/ToastContext"
-import type { PageId } from "../../App"
+import { errorMessage } from "../../utils/errors"
+import type { PageId } from "../../context/NavigationContext"
 
 interface UserMenuProps {
     onNavigate: (page: PageId) => void
@@ -77,7 +78,7 @@ function UserMenu({ onNavigate }: UserMenuProps) {
                         label={isDark ? "Usar modo claro" : "Usar modo escuro"}
                         onClick={() => {
                             changeTheme({ mode: isDark ? "light" : "dark" })
-                                .catch(() => showError("Não foi possível salvar o tema. O backend está rodando?"))
+                                .catch(error => showError(errorMessage(error, "Não foi possível salvar o tema.")))
                         }}
                     />
                 </div>

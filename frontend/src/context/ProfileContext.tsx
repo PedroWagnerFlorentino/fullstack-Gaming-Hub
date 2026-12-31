@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import type { IgdbStatus, UserProfile } from "../types/Games"
 import { getIgdbStatus, getUserProfile, updateUserProfile } from "../services/gameServices"
+import { useBackendOnline } from "../services/backendStatus"
 import { applyTheme, savedTheme, type Theme } from "../theme"
 
 interface ProfileContextProps {
@@ -22,11 +23,13 @@ function initialUser(): UserProfile {
 export function ProfileProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<UserProfile>(initialUser)
     const [igdb, setIgdb] = useState<IgdbStatus | null>(null)
+    const online = useBackendOnline()
 
     useEffect(() => {
+        if (!online) return
         getUserProfile().then(setUser).catch(() => { /* backend offline: mantém o último tema */ })
         getIgdbStatus().then(setIgdb).catch(() => { })
-    }, [])
+    }, [online])
 
     useEffect(() => {
         applyTheme({ color: user.avatar_color, mode: user.theme_mode })

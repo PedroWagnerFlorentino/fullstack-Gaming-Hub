@@ -1,26 +1,25 @@
 import type { Emulator } from "../types/Games"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useId, useRef } from "react"
 import { ChevronDown, Cpu, Loader2, Plus, Trash2 } from "lucide-react"
 import { getEmulators, postEmulator, deleteEmulator } from "../services/gameServices"
 import PathPicker from "./ui/PathPicker"
-import { useToast } from "../context/ToastContext";
-
-const PLATFORM_OPTIONS = [
-    { value: "PlayStation2", label: "PlayStation 2" },
-    { value: "Nintendo Switch", label: "Nintendo Switch" },
-    { value: "Nintendo 3DS", label: "Nintendo 3DS" },
-    { value: "Nintendo DS", label: "Nintendo DS" },
-]
-
-const errorMessage = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
+import { useNavigation } from "../context/NavigationContext"
+import { useToast } from "../context/ToastContext"
+import { useBackendOnline } from "../services/backendStatus"
+import { errorMessage, isOffline } from "../utils/errors"
+import { PLATFORM_OPTIONS, platformInfo } from "../utils/platforms"
 
 function EmulatorManager() {
 
     const { clear, showError, showSuccess } = useToast()
+    const { emulatorRequest, tutorialOpen } = useNavigation()
+    const online = useBackendOnline()
+    const formRef = useRef<HTMLFormElement>(null)
+    const fieldId = useId() // o tutorial pode estar aberto por cima desta mesma tela
 
     const [emulators, setEmulators] = useState<Emulator[]>([])
     const [path, setPath] = useState("")
-    const [platform, setPlatform] = useState("")
+    const [platform, setPlatform] = useState(emulatorRequest?.platform ?? "")
     const [saving, setSaving] = useState(false)
 
     const buscarEmuladores = async () => {
@@ -38,7 +37,7 @@ function EmulatorManager() {
         try {
             await postEmulator(platform, path)
             await buscarEmuladores()
-            showSuccess(`Emulador cadastrado para ${platform}`)
+            showSuccess(`Emulador cadastrado para ${platformInfo(platform).label}`)
             setPlatform("")
             setPath("")
         }
@@ -62,23 +61,35 @@ function EmulatorManager() {
         }
     }
 
+    // tutorialOpen: ao fechar o tutorial, mostra o que foi cadastrado nele
     useEffect(() => {
+        if (!online) return
         getEmulators()
             .then(setEmulators)
-            .catch(() => showError("Não foi possível carregar os emuladores. O backend está rodando?"))
-    }, [showError])
+            .catch(error => {
+                if (!isOffline(error)) showError(errorMessage(error, "Não foi possível carregar os emuladores."))
+            })
+    }, [online, tutorialOpen, showError])
+
+    // veio de um "Jogar" sem emulador: a plataforma já está escolhida, falta mostrar o formulário
+    useEffect(() => {
+        if (!emulatorRequest) return
+        // espera a troca de página terminar, porque ela volta a rolagem para o topo
+        setTimeout(() => formRef.current?.scrollIntoView({ block: "center" }))
+    }, [emulatorRequest])
 
     return (
         <div>
             <form
+                ref={formRef}
                 className="flex flex-col gap-4"
                 onSubmit={(e) => { e.preventDefault(); registrarEmulador() }}
             >
                 <div className="flex flex-col gap-2">
-                    <label className="label" htmlFor="emulator-platform">Plataforma</label>
+                    <label className="label" htmlFor={`${fieldId}-platform`}>Plataforma</label>
                     <div className="relative max-w-xs">
                         <select
-                            id="emulator-platform"
+                            id={`${fieldId}-platform`}
                             className="input appearance-none pr-10"
                             value={platform}
                             onChange={(event) => setPlatform(event.target.value)}
@@ -91,11 +102,11 @@ function EmulatorManager() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="label" htmlFor="emulator-path">Executável</label>
+                    <label className="label" htmlFor={`${fieldId}-path`}>Executável</label>
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <div className="min-w-0 flex-1">
                             <PathPicker
-                                id="emulator-path"
+                                id={`${fieldId}-path`}
                                 kind="executable"
                                 value={path}
                                 onChange={setPath}
@@ -121,7 +132,7 @@ function EmulatorManager() {
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-foreground">
-                                {PLATFORM_OPTIONS.find(p => p.value === platform)?.label ?? platform}
+                                {platformInfo(platform).label}
                             </p>
                             <p className="truncate text-xs text-muted" title={emulator_path}>{emulator_path}</p>
                         </div>

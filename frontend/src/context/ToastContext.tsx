@@ -10,7 +10,7 @@ interface ToastProps {
 
 const ToastContext = createContext<ToastProps | undefined>(undefined)
 
-export function ToastProvider({ children, duration = 4000 }: { children: ReactNode; duration?: number }) {
+export function ToastProvider({ children, duration = 4000, errorDuration = 7000 }: { children: ReactNode; duration?: number; errorDuration?: number }) {
     const [feedback, setFeedback] = useState<Feedback>(null)
 
     const showSuccess = useCallback((message: string) => setFeedback({ type: "success", message }), [])
@@ -20,10 +20,10 @@ export function ToastProvider({ children, duration = 4000 }: { children: ReactNo
     useEffect(() => {
         if (!feedback) return
 
-        const timer = setTimeout(clear, duration)
+        const timer = setTimeout(clear, feedback.type === "error" ? errorDuration : duration) // erro pede mais tempo de leitura
         return () => clearTimeout(timer)
 
-    }, [feedback, duration])
+    }, [feedback, clear, duration, errorDuration])
 
     return (
         <ToastContext.Provider value={{ feedback, showSuccess, showError, clear }}>

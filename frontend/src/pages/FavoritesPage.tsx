@@ -1,13 +1,16 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Star } from "lucide-react"
 import Library from "./Library"
 import GameDetailsModal from "../components/GameDetailModal"
+import GameFilters from "../components/GameFilters"
 import { useGames } from "../context/GamesContext"
+import { useGameFilters } from "../hooks/useGameFilters"
 
 function FavoritesPage() {
     const { allGames, loading } = useGames()
     const [selectedId, setSelectedId] = useState<number | null>(null)
-    const favorites = allGames.filter(game => game.is_favorite)
+    const favorites = useMemo(() => allGames.filter(game => game.is_favorite), [allGames])
+    const { visible, filters } = useGameFilters(favorites)
 
     return (
         <>
@@ -22,14 +25,17 @@ function FavoritesPage() {
                     </div>
                 </div>
             ) : (
+                <>
+                <div className="flex justify-end px-6"><GameFilters {...filters} /></div>
                 <Library
                     title="Favoritos"
                     icon={<Star className="size-6" />}
                     displayViewMode="grid"
-                    games={favorites}
+                    games={visible}
                     loading={loading}
                     onOpenDetails={(game) => setSelectedId(game.id)}
                 />
+                </>
             )}
 
             <GameDetailsModal

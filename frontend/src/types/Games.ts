@@ -15,6 +15,25 @@ export interface Game {
     last_played: string | null; // data ISO em UTC
 }
 
+/** Jogo escondido da biblioteca, que o scan não adiciona de novo */
+export type IgnoredGame = Pick<Game, "id" | "title" | "platform" | "cover" | "rom_path">
+
+/** Arquivo que serve para mais de um console: a pessoa escolhe qual é */
+export interface PendingRom {
+    rom_path: string;
+    options: string[];
+}
+
+export interface RomChoice {
+    rom_path: string;
+    platform: string;
+}
+
+export interface ScanResult {
+    added: number;
+    pending: PendingRom[];
+}
+
 export interface PlaySession {
     id: number;
     started_at: string;

@@ -211,6 +211,24 @@
   --platform-n64: #1b8a5a;
   --platform-snes: #7452c8;
   --platform-gba: #4b4fc4;
+  --platform-nes: #b3372f;
+  --platform-gbc: #0f8a8a;
+  --platform-gb: #6b7a1f;
+  --platform-gc: #5a45b0;
+  --platform-wii: #1f86b5;
+  --platform-wiiu: #0b76a8;
+  --platform-psp: #3f4f6e;
+  --platform-vita: #1d6fc4;
+  --platform-ps1: #7a6a55;
+  --platform-ps3: #34465f;
+  --platform-md: #2c5aa8;
+  --platform-sms: #b02a4a;
+  --platform-gg: #2d7f6b;
+  --platform-saturn: #8a5a2b;
+  --platform-dc: #c2591a;
+  --platform-atari: #a0451f;
+  --platform-xbox: #2e7d32;
+  --platform-xbox360: #5b8a1e;
   --platform-other: #5d6b82;
 }
 
@@ -269,6 +287,24 @@
   --color-platform-n64: var(--platform-n64);
   --color-platform-snes: var(--platform-snes);
   --color-platform-gba: var(--platform-gba);
+  --color-platform-nes: var(--platform-nes);
+  --color-platform-gbc: var(--platform-gbc);
+  --color-platform-gb: var(--platform-gb);
+  --color-platform-gc: var(--platform-gc);
+  --color-platform-wii: var(--platform-wii);
+  --color-platform-wiiu: var(--platform-wiiu);
+  --color-platform-psp: var(--platform-psp);
+  --color-platform-vita: var(--platform-vita);
+  --color-platform-ps1: var(--platform-ps1);
+  --color-platform-ps3: var(--platform-ps3);
+  --color-platform-md: var(--platform-md);
+  --color-platform-sms: var(--platform-sms);
+  --color-platform-gg: var(--platform-gg);
+  --color-platform-saturn: var(--platform-saturn);
+  --color-platform-dc: var(--platform-dc);
+  --color-platform-atari: var(--platform-atari);
+  --color-platform-xbox: var(--platform-xbox);
+  --color-platform-xbox360: var(--platform-xbox360);
   --color-platform-other: var(--platform-other);
 }
 

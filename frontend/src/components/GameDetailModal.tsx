@@ -1,14 +1,16 @@
 import { createPortal } from "react-dom"
 import { useEffect, useState } from "react"
-import { ChevronDown, FolderOpen, Gamepad2, Loader2, Play, PlayCircle, VideoOff, X } from "lucide-react"
+import { ChevronDown, FolderOpen, Gamepad2, Loader2, Play, PlayCircle, Trash2, VideoOff, X } from "lucide-react"
 import type { Game } from "../types/Games"
 import { getTrailer } from "../services/gameServices"
 import { useGameActions } from "../hooks/useGameActions"
 import BlurredArt from "./BlurredArt"
 import FavoriteButton from "./FavoriteButton"
+import PlatformPicker from "./PlatformPicker"
 import PlayHistory from "./PlayHistory"
+import RemoveGameDialog from "./RemoveGameDialog"
 import { ART_STYLE } from "../utils/artStyle"
-import { platformInfo } from "../utils/platforms"
+import { gameGenres } from "../utils/gameFilters"
 
 type TrailerStatus = "loading" | "ready" | "none" | "error"
 interface GameDetailsModalProps {
@@ -20,6 +22,7 @@ function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
 
     const { play } = useGameActions()
     const [playingTrailer, setPlayingTrailer] = useState(false)
+    const [confirmingRemove, setConfirmingRemove] = useState(false)
 
     const [videoId, setVideoId] = useState<string | null>(null)
     const [trailerStatus, setTrailerStatus] = useState<TrailerStatus>("loading")
@@ -27,19 +30,20 @@ function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
     const isLongSummary = (game?.summary?.length ?? 0) > 300
 
     useEffect(() => {
-        if (!game) return;
+        if (!game || confirmingRemove) return; // com a confirmação aberta, o Esc é dela
         const handleKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose();
         }
         window.addEventListener("keydown", handleKey)
         return () => window.removeEventListener("keydown", handleKey)
-    }, [game, onClose])
+    }, [game, onClose, confirmingRemove])
 
     useEffect(() => {
         if (!game) return;
         setExpanded(false)
         setVideoId(null)
         setPlayingTrailer(false)
+        setConfirmingRemove(false)
         setTrailerStatus("loading")
         let canceled = false;
         getTrailer(game.id)
@@ -56,8 +60,7 @@ function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
 
     if (!game) return null;
 
-    const genres = game.genres?.split(",").map(g => g.trim()).filter(Boolean) ?? []
-    const platform = platformInfo(game.platform)
+    const genres = gameGenres(game)
     const background = game.banner ?? game.cover
 
     return createPortal(
@@ -119,15 +122,20 @@ function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
                             <FolderOpen className="mt-0.5 size-4 shrink-0 text-accent" />
                             <span className="break-all">{game.rom_path}</span>
                         </div>
+
+                        <button
+                            onClick={() => setConfirmingRemove(true)}
+                            disabled={game.is_playing}
+                            className="inline-flex items-center gap-2 self-start px-1 text-xs text-muted transition hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Trash2 className="size-3.5" /> Remover da biblioteca
+                        </button>
                     </div>
 
                     {/* ── COLUNA DIREITA: info + trailer ── */}
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 pr-12">
-                            <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-hover py-1 pr-3 pl-1 text-sm font-semibold text-foreground">
-                                <span className={`grid size-6 place-items-center rounded-md text-primary-foreground ${platform.color}`}><Gamepad2 className="size-3.5" /></span>
-                                {platform.label}
-                            </span>
+                            <PlatformPicker game={game} />
                             {genres.map(g => (
                                 <span key={g} className="rounded-full border border-border-strong bg-accent-soft px-3 py-1 text-xs font-medium text-foreground-soft">{g}</span>
                             ))}
@@ -196,6 +204,10 @@ function GameDetailsModal({ game, onClose }: GameDetailsModalProps) {
                     </div>
                 </div>
             </div>
+
+            {confirmingRemove && (
+                <RemoveGameDialog game={game} onCancel={() => setConfirmingRemove(false)} onRemoved={onClose} />
+            )}
         </div>,
         document.body
     )

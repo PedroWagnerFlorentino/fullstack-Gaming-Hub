@@ -3,68 +3,76 @@ import Topbar from "./components/Layout/Topbar"
 import Sidebar from "./components/Layout/Sidebar"
 import LibraryPage, { type LibraryView } from "./pages/LibraryPage"
 import FavoritesPage from "./pages/FavoritesPage"
+import SearchResults from "./pages/SearchResults"
 import Settings from "./pages/Settings"
 import ProfilePage from "./pages/ProfilePage"
+import OfflineBanner from "./components/OfflineBanner"
+import Onboarding from "./components/Onboarding"
+import ChoosePlatforms from "./components/ChoosePlatforms"
 import Toast from "./components/Toast"
-
-export type PageId = "library" | "favorites" | "settings" | "profile"
+import { useGames } from "./context/GamesContext"
+import { useNavigation, type PageId } from "./context/NavigationContext"
+import { isTutorialDone } from "./utils/tutorial"
 
 function App() {
-  const [search, setSearch] = useState("")
-  const [activePage, setActivePage] = useState<PageId>("library")
+  const { page, goTo, search, setSearch, tutorialOpen, openTutorial } = useNavigation()
+  const { allGames, loading, error, pendingRoms } = useGames()
   const [libraryView, setLibraryView] = useState<LibraryView>({ mode: "rows", platform: "all" })
   const mainRef = useRef<HTMLElement>(null)
+  const searching = search.trim() !== ""
 
   // volta ao topo ao trocar de página
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
-  }, [activePage, libraryView.platform])
+  }, [page, libraryView.platform, searching])
 
-  const navigate = (page: PageId) => {
-    setActivePage(page)
-    if (page !== "library") setSearch("")
-    if (page === "library") setLibraryView(view => ({ ...view, platform: "all" }))
+  // primeira abertura: biblioteca vazia e tutorial nunca visto
+  const isFirstUse = !loading && !error && allGames.length === 0
+  useEffect(() => {
+    if (isFirstUse && !isTutorialDone()) openTutorial()
+  }, [isFirstUse, openTutorial])
+
+  const navigate = (next: PageId) => {
+    goTo(next)
+    if (next === "library") setLibraryView(view => ({ ...view, platform: "all" }))
   }
 
   // clique numa plataforma da sidebar → biblioteca em grade filtrada
   const openPlatform = (platform: string) => {
-    setActivePage("library")
-    setSearch("")
+    goTo("library")
     setLibraryView({ mode: "grid", platform })
   }
 
   const renderPage = () => {
-    switch (activePage) {
+    switch (page) {
       case "favorites": return <FavoritesPage />
       case "settings": return <Settings />
       case "profile": return <ProfilePage onNavigate={navigate} />
-      default: return <LibraryPage search={search} view={libraryView} onViewChange={setLibraryView} />
+      default: return <LibraryPage view={libraryView} onViewChange={setLibraryView} />
     }
   }
 
   return (
     <div className="relative flex h-screen overflow-clip app-background">
       <Toast />
+      {tutorialOpen && <Onboarding />}
+      {pendingRoms.length > 0 && <ChoosePlatforms />}
 
       <Sidebar
-        activePage={activePage}
-        activePlatform={activePage === "library" ? libraryView.platform : null}
+        activePage={page}
+        activePlatform={page === "library" ? libraryView.platform : null}
         onNavigate={navigate}
         onOpenPlatform={openPlatform}
       />
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <Topbar
-          search={search}
-          setSearch={(value) => {
-            setSearch(value)
-            if (activePage !== "library") setActivePage("library")
-          }}
-          onNavigate={navigate}
-        />
+        <OfflineBanner />
+        <Topbar search={search} setSearch={setSearch} onNavigate={navigate} />
 
         <main ref={mainRef} className="flex flex-1 flex-col overflow-y-auto pb-10">
-          {renderPage()}
+          {searching && <SearchResults search={search.trim()} />}
+          {/* a página fica escondida, não desmontada: limpar a busca volta exatamente para ela */}
+          <div className={searching ? "hidden" : "contents"}>{renderPage()}</div>
         </main>
       </div>
     </div>

@@ -13,8 +13,9 @@ function FolderInput() {
     const handleScan = async () => {
         clear()
         try {
-            const { count } = await scanFolders([folder])
-            showSuccess(count === 0 ? "Nenhum jogo novo encontrado nessa pasta." : `${count} jogo(s) adicionados à biblioteca!`)
+            const { added, pending } = await scanFolders([folder])
+            if (added > 0) showSuccess(`${added} ${added === 1 ? "jogo adicionado" : "jogos adicionados"} à biblioteca!`)
+            else if (pending.length === 0) showSuccess("Nenhum jogo novo encontrado nessa pasta.")
             setFolder("")
         } catch (error) {
             showError(error instanceof Error ? error.message : "Erro ao buscar os jogos!")

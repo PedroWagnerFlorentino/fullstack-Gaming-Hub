@@ -2,6 +2,7 @@ import { Check, Moon, Sun } from "lucide-react"
 import { useProfile } from "../context/ProfileContext"
 import { useToast } from "../context/ToastContext"
 import { THEMES, type Theme } from "../theme"
+import { errorMessage } from "../utils/errors"
 
 const MODES = [
     { id: "dark", label: "Escuro", Icon: Moon },
@@ -14,7 +15,7 @@ function ThemePicker() {
     const { showError } = useToast()
 
     const change = (changes: Partial<Theme>) => {
-        changeTheme(changes).catch(() => showError("Não foi possível salvar o tema. O backend está rodando?"))
+        changeTheme(changes).catch(error => showError(errorMessage(error, "Não foi possível salvar o tema.")))
     }
 
     return (

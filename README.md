@@ -30,5 +30,5 @@ The project is in initial state of development
 - Emulator Integration (launch games)
 - SQLite Database
 - Frontend Visual
-- Desktop Version (Electron/Tauri)
+- Desktop Version (pywebview + PyInstaller)
 - Better User Experience

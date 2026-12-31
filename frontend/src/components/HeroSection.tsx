@@ -22,22 +22,8 @@ interface HeroSectionProps {
 
 function HeroSection({ game, loading, stats, onPlay, onDetails }: HeroSectionProps) {
 
-  if (loading) {
+  if (loading || !game) {
     return <div className="mx-6 h-[360px] shrink-0 animate-pulse rounded-3xl bg-card" />
-  }
-
-  if (!game) {
-    return (
-      <div className="surface mx-6 grid h-72 place-items-center rounded-3xl border-dashed">
-        <div className="text-center">
-          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent">
-            <Gamepad2 className="size-7" />
-          </div>
-          <p className="font-display text-2xl font-bold text-foreground">Sua biblioteca está vazia</p>
-          <p className="mt-1 text-sm text-foreground-soft">Adicione uma pasta de jogos em Configurações para começar.</p>
-        </div>
-      </div>
-    )
   }
 
   const platform = platformInfo(game.platform)

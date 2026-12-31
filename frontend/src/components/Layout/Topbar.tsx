@@ -1,6 +1,6 @@
 import { Search, X } from "lucide-react"
 import UserMenu from "./UserMenu"
-import type { PageId } from "../../App"
+import type { PageId } from "../../context/NavigationContext"
 
 interface TopbarProps {
   search: string
@@ -17,7 +17,7 @@ function Topbar({ search, setSearch, onNavigate }: TopbarProps) {
         <Search className="pointer-events-none absolute z-10 top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted transition group-focus-within:text-accent" />
         <input
           type="text"
-          placeholder="Buscar jogos..."
+          placeholder="Buscar por nome, plataforma ou gênero"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Buscar jogos"

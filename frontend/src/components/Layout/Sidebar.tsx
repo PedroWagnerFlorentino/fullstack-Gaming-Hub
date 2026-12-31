@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { ChevronsLeft, ChevronsRight, Gamepad2, Library, Settings, Star, User } from "lucide-react"
 import { useGames } from "../../context/GamesContext"
 import { platformInfo, PLATFORM_ORDER } from "../../utils/platforms"
-import type { PageId } from "../../App"
+import type { PageId } from "../../context/NavigationContext"
 
 interface NavItem {
   icon: ReactNode
@@ -47,7 +47,7 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
   }, [allGames])
 
   const itemClass = (active: boolean) =>
-    `group relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition
+    `group relative flex h-11 w-full shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-medium transition
     ${active
       ? "bg-linear-to-r from-primary to-primary-end text-primary-foreground shadow-lg shadow-primary/30"
       : "text-foreground-soft hover:bg-hover hover:text-foreground"}`
@@ -89,14 +89,14 @@ function Sidebar({ activePage, activePlatform, onNavigate, onOpenPlatform }: Sid
         <span className={`font-display text-[22px] font-bold tracking-wide text-foreground ${fade}`}>Gaming Hub</span>
       </button>
 
-      <span className={`label mb-2 px-3 ${fade}`}>Menu</span>
+      <span className={`label mb-2 shrink-0 px-3 ${fade}`}>Menu</span>
       <nav className="flex flex-col gap-1">{NAV_MAIN.map(renderItem)}</nav>
 
       {platforms.length > 0 && (
         <>
-          <div className="my-5 h-px bg-border" />
-          <span className={`label mb-2 px-3 ${fade}`}>Plataformas</span>
-          <nav className="flex flex-col gap-1 overflow-y-auto">
+          <div className="my-5 h-px shrink-0 bg-border" />
+          <span className={`label mb-2 shrink-0 px-3 ${fade}`}>Plataformas</span>
+          <nav className="flex min-h-28 flex-col gap-1 overflow-y-auto">
             {platforms.map(([platform, count]) => {
               const info = platformInfo(platform)
               const active = activePage === "library" && activePlatform === platform
