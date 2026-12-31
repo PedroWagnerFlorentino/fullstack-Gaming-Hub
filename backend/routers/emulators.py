@@ -22,17 +22,16 @@ class LaunchPath(BaseModel):
     rom_path: str
 
 
+def launch_error(code: str, message: str) -> HTTPException:
+    """O `code` diz ao frontend o que fazer (ex.: abrir Configurações); a `message` é para a pessoa."""
+    return HTTPException(status_code=404, detail={"code": code, "message": message})
+
+
 def launch_game(paths: LaunchPath) -> subprocess.Popen:
     if not os.path.isfile(paths.emulator_path) or not os.path.splitext(paths.emulator_path)[1].lower() == ".exe":
-        raise HTTPException(
-            status_code=404,
-            detail="Emulador não encontrado. Revise o caminho em Configurações.",
-        )
+        raise launch_error("emulator_not_found", "O executável do emulador não está mais no caminho cadastrado. Escolha ele de novo.")
     if not os.path.isfile(paths.rom_path):
-        raise HTTPException(
-            status_code=404,
-            detail="ROM não encontrada. Revise o caminho em Configurações.",
-        )
+        raise launch_error("rom_not_found", f"O arquivo do jogo não foi encontrado. Ele foi movido ou apagado?\n{paths.rom_path}")
     
     # cwd = pasta do emulador: muitos emuladores procuram BIOS/configs relativos ao executável
     cwd, rom = os.path.dirname(paths.emulator_path) or None, paths.rom_path
@@ -125,7 +124,7 @@ def launch_requisition(game_id :int):
         emulator_row = cur.fetchone()
 
         if emulator_row is None:
-            raise HTTPException(status_code=404, detail=f"Nenhum emulador cadastrado para {game_platform}. Cadastre em Configurações.")
+            raise launch_error("emulator_not_configured", f"Falta cadastrar o emulador de {game_platform}. Escolha o executável dele aqui.")
         
         emulator_path = emulator_row[0]
 

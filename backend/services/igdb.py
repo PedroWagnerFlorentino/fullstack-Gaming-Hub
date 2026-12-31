@@ -1,11 +1,9 @@
 import requests
 import time
 from typing import NamedTuple
+from services.platforms import IGDB_PLATFORMS
 from services.settings import get_config
 from services.titles import is_short_for, same_title
-
-# plataforma do app -> id do console no IGDB
-IGDB_PLATFORMS = {"PlayStation2": 8, "Nintendo Switch": 130, "Nintendo 3DS": 37, "Nintendo DS": 20}
 
 # DLC, expansão, mod, temporada, fork, pacote e atualização: não são o jogo em si
 IGNORED_GAME_TYPES = (1, 2, 5, 7, 12, 13, 14)

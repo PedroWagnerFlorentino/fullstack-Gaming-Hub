@@ -27,14 +27,16 @@ def get_stats():
     conn = get_db()
     try:
         totals = conn.execute(
-            """SELECT COALESCE(SUM(duration_seconds), 0) AS total_seconds,
+            """SELECT COALESCE(SUM(s.duration_seconds), 0) AS total_seconds,
                       COUNT(*) AS sessions,
-                      COUNT(DISTINCT game_id) AS games_played
-               FROM play_sessions"""
+                      COUNT(DISTINCT s.game_id) AS games_played
+               FROM play_sessions s JOIN gaming_hub_games g ON g.id = s.game_id
+               WHERE g.is_ignored = 0"""
         ).fetchone()
         most_played = conn.execute(
             """SELECT g.id, g.title, g.platform, g.cover_url AS cover, SUM(s.duration_seconds) AS playtime_seconds
                FROM play_sessions s JOIN gaming_hub_games g ON g.id = s.game_id
+               WHERE g.is_ignored = 0
                GROUP BY g.id
                HAVING playtime_seconds > 0
                ORDER BY playtime_seconds DESC

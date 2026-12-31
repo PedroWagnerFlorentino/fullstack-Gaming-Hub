@@ -3,23 +3,16 @@
 O servidor tem uma pasta por console com um .png por jogo. A lista da pasta é baixada
 uma vez por scan e comparada com o nome do arquivo da ROM.
 """
-import os
 import re
 from html.parser import HTMLParser
 from urllib.parse import quote, unquote
 
 import requests
 
-from services.titles import title_key
+from services.platforms import LIBRETRO_FOLDERS
+from services.titles import rom_name, title_key
 
 BASE_URL = "https://thumbnails.libretro.com"
-
-# plataforma do app -> pasta no servidor (não existe pasta para Nintendo Switch)
-LIBRETRO_FOLDERS = {
-    "PlayStation2": "Sony - PlayStation 2",
-    "Nintendo 3DS": "Nintendo - Nintendo 3DS",
-    "Nintendo DS": "Nintendo - Nintendo DS",
-}
 
 # mesmo jogo com capas de várias regiões: usa a primeira que aparecer aqui
 PREFERRED_REGIONS = ("USA", "World", "Europe", "Brazil")
@@ -60,8 +53,7 @@ class CoverFinder:
         if platform not in self._indexes:
             self._indexes[platform] = self._load_index(folder)
 
-        rom_name = os.path.splitext(os.path.basename(rom_path))[0]
-        match = self._best_match(self._indexes[platform], rom_name)
+        match = self._best_match(self._indexes[platform], rom_name(rom_path))
         if match is None:
             return None
         return self._working_url(f"{BASE_URL}/{quote(folder)}/Named_Boxarts/{quote(match)}.png")
@@ -81,12 +73,12 @@ class CoverFinder:
         return index
 
     @staticmethod
-    def _best_match(index: dict[str, list[str]], rom_name: str) -> str | None:
-        names = index.get(title_key(rom_name))
+    def _best_match(index: dict[str, list[str]], name: str) -> str | None:
+        names = index.get(title_key(name))
         if not names:
             return None
-        if rom_name in names:
-            return rom_name  # mesma região e versão da ROM
+        if name in names:
+            return name  # mesma região e versão da ROM
         return min(names, key=_preference)
 
     def _working_url(self, url: str) -> str | None:

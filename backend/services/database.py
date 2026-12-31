@@ -26,7 +26,8 @@ def init_db_games(conn):
             summary TEXT,
             trailer_video_id TEXT,
             banner_url VARCHAR(500),
-            is_favorite INTEGER NOT NULL DEFAULT 0
+            is_favorite INTEGER NOT NULL DEFAULT 0,
+            is_ignored INTEGER NOT NULL DEFAULT 0
         );
         """
     )
@@ -37,6 +38,8 @@ def init_db_games(conn):
         cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN banner_url VARCHAR(500)")
     if "is_favorite" not in columns:
         cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+    if "is_ignored" not in columns:
+        cur.execute("ALTER TABLE gaming_hub_games ADD COLUMN is_ignored INTEGER NOT NULL DEFAULT 0")
 
     conn.commit()
     

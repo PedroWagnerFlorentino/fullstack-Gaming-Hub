@@ -1,6 +1,17 @@
 """Nomes de jogos: limpar o nome do arquivo e comparar títulos de fontes diferentes."""
+import os
 import re
 import unicodedata
+
+# alguns formatos usam sempre o mesmo nome de arquivo; o nome do jogo está na pasta
+GENERIC_FILE_NAMES = ("eboot", "disc", "game")
+
+
+def rom_name(rom_path: str) -> str:
+    """Nome do arquivo sem a extensão, ou o da pasta quando o arquivo é um EBOOT.PBP ou disc.gdi."""
+    folder, file = os.path.split(rom_path)
+    name = os.path.splitext(file)[0]
+    return os.path.basename(folder) if name.lower() in GENERIC_FILE_NAMES else name
 
 
 def clean_title(filename: str) -> str:
